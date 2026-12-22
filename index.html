@@ -2,94 +2,226 @@
 <!DOCTYPE html>
 <html lang="az">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BilikNöqtə | Təhsil platforması</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      color: #172554;
-    }
-    header {
-      background: #123b70;
-      color: white;
-      padding: 24px 18px;
-      text-align: center;
-    }
-    header h1 { margin: 0; font-size: 30px; }
-    header p { margin-bottom: 0; color: #dbeafe; }
-    main {
-      max-width: 850px;
-      margin: 35px auto;
-      padding: 16px;
-    }
-    .welcome {
-      background: white;
-      padding: 25px;
-      border-radius: 16px;
-      text-align: center;
-      box-shadow: 0 3px 15px #0000000d;
-    }
-    .welcome h2 { color: #123b70; }
-    .modules {
-      display: grid;
-      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-      gap: 15px;
-      margin-top: 22px;
-    }
-    .module {
-      background: white;
-      padding: 22px;
-      border-radius: 14px;
-      border: 1px solid #e2e8f0;
-    }
-    .module h3 { color: #1762a5; }
-    .module p { color: #64748b; line-height: 1.5; }
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #64748b;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BilikNöqtə | Təhsil platforması</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f6fb;color:#172b45}
+button{font:inherit;cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:250px;background:#102b50;color:white;padding:26px 18px;flex-shrink:0}
+.logo{font-size:25px;font-weight:800;margin-bottom:8px}
+.logo span{color:#62b5ff}
+.tagline{font-size:12px;color:#b9cbe0;margin-bottom:38px}
+.menu-title{font-size:11px;color:#91a8c4;text-transform:uppercase;letter-spacing:1px;margin:25px 12px 12px}
+.nav{display:block;width:100%;text-align:left;border:0;background:transparent;color:#d8e4f2;padding:13px 14px;border-radius:9px;margin:5px 0;font-size:14px}
+.nav:hover,.nav.active{background:#214875;color:white}
+.main{flex:1;min-width:0}
+.topbar{height:76px;background:white;border-bottom:1px solid #e7edf5;display:flex;align-items:center;justify-content:space-between;padding:0 35px}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.menu-btn{display:none;background:#edf3fa;border:0;border-radius:8px;padding:9px}
+.profile{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.avatar{width:38px;height:38px;border-radius:50%;background:#dcecff;color:#175a9d;display:grid;place-items:center;font-weight:bold}
+.content{padding:34px 35px;max-width:1250px;margin:auto}
+.welcome{background:linear-gradient(115deg,#102b50,#1d5689);color:white;border-radius:17px;padding:30px 32px;margin-bottom:27px}
+.welcome small{color:#c3d9ef;font-size:13px}
+.welcome h1{font-size:27px;margin:12px 0}
+.welcome p{font-size:14px;color:#d6e6f6;line-height:1.6}
+.section-heading{display:flex;align-items:center;justify-content:space-between;margin:28px 0 16px}
+.section-heading h2{font-size:19px}
+.section-heading span{font-size:12px;color:#7b8da3}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat,.panel,.feature{background:white;border:1px solid #e8edf4;border-radius:13px;padding:20px}
+.stat-icon{width:42px;height:42px;background:#eaf3ff;border-radius:11px;display:grid;place-items:center;font-size:20px;margin-bottom:15px}
+.stat strong{font-size:25px;display:block;margin-bottom:5px}
+.stat p{font-size:13px;color:#8291a4}
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.feature{display:flex;align-items:center;gap:16px;text-align:left;color:#172b45;cursor:pointer;transition:.2s}
+.feature:hover{border-color:#8ab9e9;transform:translateY(-2px)}
+.feature-icon{width:50px;height:50px;flex-shrink:0;border-radius:12px;background:#eaf3ff;display:grid;place-items:center;font-size:23px}
+.feature h3{font-size:15px;margin-bottom:6px}
+.feature p{font-size:12px;color:#8190a3}
+.feature .arrow{margin-left:auto;color:#8190a3;font-size:20px}
+.bottom-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:18px}
+.panel h3{font-size:16px;margin-bottom:14px}
+.empty{padding:23px 10px;text-align:center;color:#8796a8;font-size:13px;line-height:1.7}
+.footer{text-align:center;padding:28px;color:#8a99aa;font-size:12px}
+.page{display:none}
+.page.active{display:block}
+.notice{background:#eef5ff;border-radius:10px;padding:15px;color:#365c83;font-size:13px;line-height:1.6;margin-top:15px}
+@media(max-width:900px){
+.sidebar{width:215px}
+.stats{grid-template-columns:repeat(2,1fr)}
+.content{padding:25px 20px}
+.topbar{padding:0 20px}
+}
+@media(max-width:650px){
+.sidebar{position:fixed;z-index:10;left:-260px;top:0;bottom:0;transition:.25s;width:250px}
+.sidebar.open{left:0}
+.menu-btn{display:block}
+.topbar{height:65px;padding:0 15px}
+.content{padding:20px 14px}
+.welcome{padding:24px 20px}
+.welcome h1{font-size:23px}
+.stats{gap:10px}
+.stat{padding:15px}
+.stat strong{font-size:22px}
+.features{grid-template-columns:1fr;gap:11px}
+.bottom-grid{grid-template-columns:1fr}
+.profile .profile-name{display:none}
+}
+</style>
 </head>
 <body>
-  <header>
-    <h1>BilikNöqtə</h1>
-    <p>Öyrən, sına, inkişaf et!</p>
-  </header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="logo">Bilik<span>Nöqtə</span></div>
+  <div class="tagline">Öyrən. Sına. İnkişaf et.</div>
 
-  <main>
-    <section class="welcome">
-      <h2>Təhsil platformama xoş gəlmisiniz!</h2>
-      <p>Biliklərini yoxla, nəticələrini izlə və uğura doğru irəlilə.</p>
-      <strong>Şəxsi imtahan və qiymətləndirmə sistemi</strong>
-    </section>
+  <div class="menu-title">Əsas menyu</div>
+  <button class="nav active" onclick="showPage('home',this)">⌂ &nbsp; İdarəetmə paneli</button>
+  <button class="nav" onclick="showPage('students',this)">♙ &nbsp; Şagirdlər</button>
+  <button class="nav" onclick="showPage('tests',this)">▤ &nbsp; Sınaqlar və testlər</button>
+  <button class="nav" onclick="showPage('results',this)">▥ &nbsp; Nəticələr</button>
+  <button class="nav" onclick="showPage('competitions',this)">🏆 &nbsp; Yarışlar</button>
 
-    <section class="modules">
-      <div class="module">
-        <h3>👨‍🏫 Müəllim kabineti</h3>
-        <p>Şagirdləri və imtahanları idarə et.</p>
-      </div>
-      <div class="module">
-        <h3>🎓 Şagird kabineti</h3>
-        <p>Şəxsi hesabına daxil ol və sınaqları işlə.</p>
-      </div>
-      <div class="module">
-        <h3>📝 Onlayn sınaqlar</h3>
-        <p>Vaxtlı testlər və avtomatik qiymətləndirmə.</p>
-      </div>
-      <div class="module">
-        <h3>📊 Nəticələr</h3>
-        <p>İnkişafını və sınaq nəticələrini izlə.</p>
-      </div>
-    </section>
-  </main>
+  <div class="menu-title">İdarəetmə</div>
+  <button class="nav" onclick="showPage('groups',this)">▦ &nbsp; Qruplar və siniflər</button>
+  <button class="nav" onclick="showPage('settings',this)">⚙ &nbsp; Tənzimləmələr</button>
+</aside>
 
-  <footer>
-    © 2026 BilikNöqtə. Bütün hüquqlar qorunur.
-  </footer>
+<main class="main">
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <span style="font-size:14px;color:#657991">Müəllim kabineti</span>
+  </div>
+  <div class="profile">
+    <div class="avatar">M</div>
+    <span class="profile-name">Müəllim</span>
+  </div>
+</header>
+
+<div class="content">
+<section class="page active" id="home">
+  <div class="welcome">
+    <small>BilikNöqtə təhsil platforması</small>
+    <h1>Öyrən. Sına. İnkişaf et.</h1>
+    <p>Biliklərini yoxla, nəticələrini izlə və hədəflərinə doğru irəlilə.</p>
+  </div>
+
+  <div class="section-heading">
+    <h2>İdarəetmə paneli</h2>
+    <span>Ümumi baxış</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-icon">♙</div>
+      <strong>0</strong>
+      <p>Şagirdlər</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">▤</div>
+      <strong>0</strong>
+      <p>Hazırlanmış testlər</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">▥</div>
+      <strong>0</strong>
+      <p>İmtahan nəticələri</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🏆</div>
+      <strong>0</strong>
+      <p>Yarışlar</p>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <h2>Platformanın imkanları</h2>
+    <span>Əsas bölmələr</span>
+  </div>
+
+  <div class="features">
+    <button class="feature" onclick="showPage('students')">
+      <div class="feature-icon">👨‍🎓</div>
+      <div><h3>Şagirdlərin idarə edilməsi</h3><p>Şagird əlavə et, siyahı və məlumatları idarə et.</p></div>
+      <span class="arrow">›</span>
+    </button>
+    <button class="feature" onclick="showPage('tests')">
+      <div class="feature-icon">📝</div>
+      <div><h3>Onlayn sınaqlar</h3><p>Testlər hazırla və vaxt təyin et.</p></div>
+      <span class="arrow">›</span>
+    </button>
+    <button class="feature" onclick="showPage('results')">
+      <div class="feature-icon">📊</div>
+      <div><h3>Nəticələrin təhlili</h3><p>Şagirdlərin inkişafını və zəif mövzularını izlə.</p></div>
+      <span class="arrow">›</span>
+    </button>
+    <button class="feature" onclick="showPage('competitions')">
+      <div class="feature-icon">🏆</div>
+      <div><h3>Yarışlar və reytinq</h3><p>Şagirdlər arasında bilik yarışları təşkil et.</p></div>
+      <span class="arrow">›</span>
+    </button>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="panel">
+      <h3>Son fəaliyyətlər</h3>
+      <div class="empty">Hələlik fəaliyyət yoxdur.<br>Platformadan istifadə etdikcə burada görünəcək.</div>
+    </div>
+    <div class="panel">
+      <h3>Platforma haqqında</h3>
+      <p style="font-size:13px;color:#718198;line-height:1.8">BilikNöqtə müəllim və şagirdlər üçün vahid təhsil və qiymətləndirmə platformasıdır.</p>
+      <div class="notice">Məqsədimiz: bilikləri ölçmək, inkişafı izləmək və uğura birlikdə çatmaq.</div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="students">
+  <div class="section-heading"><h2>Şagirdlər</h2></div>
+  <div class="panel"><div class="empty">Şagirdlərin siyahısı və əlavə edilməsi bu bölmədə olacaq.</div></div>
+</section>
+<section class="page" id="tests">
+  <div class="section-heading"><h2>Sınaqlar və testlər</h2></div>
+  <div class="panel"><div class="empty">Onlayn testlərin hazırlanması, vaxt təyini və imtahanların idarə edilməsi bu bölmədə olacaq.</div></div>
+</section>
+<section class="page" id="results">
+  <div class="section-heading"><h2>Nəticələr</h2></div>
+  <div class="panel"><div class="empty">Şagirdlərin balları, statistikası və inkişaf dinamikası burada göstəriləcək.</div></div>
+</section>
+<section class="page" id="competitions">
+  <div class="section-heading"><h2>Yarışlar</h2></div>
+  <div class="panel"><div class="empty">Bilik yarışları və şagird reytinqləri bu bölmədə olacaq.</div></div>
+</section>
+<section class="page" id="groups">
+  <div class="section-heading"><h2>Qruplar və siniflər</h2></div>
+  <div class="panel"><div class="empty">Sinif və hazırlıq qruplarının idarə edilməsi burada olacaq.</div></div>
+</section>
+<section class="page" id="settings">
+  <div class="section-heading"><h2>Tənzimləmələr</h2></div>
+  <div class="panel"><div class="empty">Şəxsi kabinet və platforma tənzimləmələri burada olacaq.</div></div>
+</section>
+
+<div class="footer">© 2026 BilikNöqtə — Bilik gələcəyin açarıdır.</div>
+</div>
+</main>
+</div>
+
+<script>
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+ if(btn) btn.classList.add('active');
+ document.getElementById('sidebar').classList.remove('open');
+ window.scrollTo(0,0);
+}
+function toggleMenu(){
+ document.getElementById('sidebar').classList.toggle('open');
+}
+</script>
 </body>
 </html>
