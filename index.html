@@ -22,11 +22,12 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 nav button{width:auto;flex:1;min-width:100px}
 .item{padding:12px;border-bottom:1px solid #e5eaf1}
 .small{color:#65758b;font-size:13px}
-.hidden{display:none}
-#message{padding:10px;color:#174b83}
+.hidden{display:none!important}
+#message{padding:10px;color:#174b83;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+
 <header>
 <h1>📘 BilikNöqtə</h1>
 <p>Təhsil və qiymətləndirmə platforması</p>
@@ -39,8 +40,8 @@ nav button{width:auto;flex:1;min-width:100px}
 <h2>Müəllim kabineti</h2>
 <input id="email" type="email" placeholder="E-poçt ünvanı">
 <input id="password" type="password" placeholder="Şifrə (ən azı 6 simvol)">
-<button onclick="register()">Qeydiyyatdan keç</button>
-<button class="secondary" onclick="login()">Daxil ol</button>
+<button id="registerBtn" onclick="register()">Qeydiyyatdan keç</button>
+<button id="loginBtn" class="secondary" onclick="login()">Daxil ol</button>
 <p class="small">İlk dəfə istifadə edirsinizsə, qeydiyyatdan keçin.</p>
 </section>
 
@@ -84,75 +85,178 @@ nav button{width:auto;flex:1;min-width:100px}
 const SUPABASE_URL = "https://jwauostzqvjplrdvcqgu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gU2PEy57JTRitUNsIbvx6Q_ZNIAM9_W";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY,
+ {
+  auth:{
+   persistSession:true,
+   autoRefreshToken:true,
+   detectSessionInUrl:true
+  }
+ }
+);
+
+const $ = id => document.getElementById(id);
 
 function message(text){
- document.getElementById("message").textContent=text;
+ $("message").textContent=text;
+}
+
+function setLoading(value){
+ $("registerBtn").disabled=value;
+ $("loginBtn").disabled=value;
 }
 
 async function register(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
  if(!email || password.length<6){
-  message("E-poçt və ən azı 6 simvolluq şifrə daxil edin.");
+  message("Düzgün e-poçt və ən azı 6 simvolluq şifrə daxil edin.");
   return;
  }
- const {error}=await db.auth.signUp({email,password});
- if(error) message(error.message);
- else message("Qeydiyyat sorğusu göndərildi. E-poçtunuzu təsdiqləməyiniz tələb oluna bilər.");
+
+ setLoading(true);
+ message("Qeydiyyat aparılır...");
+
+ try{
+  const {data,error}=await db.auth.signUp({
+   email,
+   password,
+   options:{
+    emailRedirectTo:window.location.origin
+   }
+  });
+
+  if(error) throw error;
+
+  if(data.session){
+   message("Qeydiyyat uğurludur.");
+   await loadApp();
+  }else{
+   message("Təsdiq məktubu göndərildi. Gmail-də Confirm email düyməsinə basın. Sonra bu sayta qayıdıb daxil olun.");
+  }
+ }catch(error){
+  message("Xəta: "+error.message);
+ }finally{
+  setLoading(false);
+ }
 }
 
 async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error) message(error.message);
- else await loadApp();
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
+ if(!email || !password){
+  message("E-poçt və şifrənizi daxil edin.");
+  return;
+ }
+
+ setLoading(true);
+ message("Giriş yoxlanılır...");
+
+ try{
+  const {data,error}=await db.auth.signInWithPassword({
+   email,
+   password
+  });
+
+  if(error) throw error;
+
+  if(data.session){
+   message("Giriş uğurludur.");
+   await loadApp();
+  }
+ }catch(error){
+  message("Giriş xətası: "+error.message);
+ }finally{
+  setLoading(false);
+ }
 }
 
 async function logout(){
- await db.auth.signOut();
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("auth").classList.remove("hidden");
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ $("dashboard").classList.add("hidden");
+ $("auth").classList.remove("hidden");
  message("Hesabdan çıxıldı.");
 }
 
 async function loadApp(){
- const {data}=await db.auth.getUser();
- if(!data.user) return;
- document.getElementById("auth").classList.add("hidden");
- document.getElementById("dashboard").classList.remove("hidden");
- document.getElementById("welcome").textContent="Müəllim kabineti";
+ const {data,error}=await db.auth.getUser();
+
+ if(error || !data.user){
+  $("dashboard").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+  return;
+ }
+
+ $("auth").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("welcome").textContent="Müəllim kabineti";
+
  await loadGroups();
  await loadStudents();
 }
 
 function showPage(page){
  ["students","groups","tests"].forEach(id=>{
-  document.getElementById(id).classList.toggle("hidden",id!==page);
+  $(id).classList.toggle("hidden",id!==page);
  });
 }
 
 async function addGroup(){
- const name=document.getElementById("groupName").value.trim();
- if(!name){message("Qrupun adını yazın.");return;}
- const {data}=await db.auth.getUser();
+ const name=$("groupName").value.trim();
+
+ if(!name){
+  message("Qrupun adını yazın.");
+  return;
+ }
+
+ const {data:{user}}=await db.auth.getUser();
+
+ if(!user){
+  message("Sessiya bitib. Yenidən daxil olun.");
+  return;
+ }
+
  const {error}=await db.from("groups").insert({
-  name,teacher_id:data.user.id
+  name,
+  teacher_id:user.id
  });
- if(error){message(error.message);return;}
- document.getElementById("groupName").value="";
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ $("groupName").value="";
  message("Qrup yaradıldı.");
  await loadGroups();
 }
 
 async function loadGroups(){
- const {data,error}=await db.from("groups").select("*").order("created_at");
- if(error){message(error.message);return;}
- const select=document.getElementById("studentGroup");
+ const {data,error}=await db.from("groups")
+  .select("*")
+  .order("created_at");
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ const select=$("studentGroup");
  select.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';
- const list=document.getElementById("groupList");
+
+ const list=$("groupList");
  list.innerHTML="";
+
  (data||[]).forEach(g=>{
   select.innerHTML+=`<option value="${g.id}">${escapeHTML(g.name)}</option>`;
   list.innerHTML+=`<div class="item">${escapeHTML(g.name)}</div>`;
@@ -160,42 +264,98 @@ async function loadGroups(){
 }
 
 async function addStudent(){
- const name=document.getElementById("studentName").value.trim();
- const group=document.getElementById("studentGroup").value||null;
- const username=document.getElementById("studentUsername").value.trim()||null;
- if(!name){message("Şagirdin adını yazın.");return;}
- const {data}=await db.auth.getUser();
+ const name=$("studentName").value.trim();
+ const group=$("studentGroup").value||null;
+ const username=$("studentUsername").value.trim()||null;
+
+ if(!name){
+  message("Şagirdin adını yazın.");
+  return;
+ }
+
+ const {data:{user}}=await db.auth.getUser();
+
+ if(!user){
+  message("Sessiya bitib. Yenidən daxil olun.");
+  return;
+ }
+
  const {error}=await db.from("students").insert({
-  full_name:name,group_id:group,username,teacher_id:data.user.id
+  full_name:name,
+  group_id:group,
+  username,
+  teacher_id:user.id
  });
- if(error){message(error.message);return;}
- document.getElementById("studentName").value="";
- document.getElementById("studentUsername").value="";
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ $("studentName").value="";
+ $("studentUsername").value="";
  message("Şagird əlavə edildi.");
  await loadStudents();
 }
 
 async function loadStudents(){
  const {data,error}=await db.from("students")
-  .select("*,groups(name)").order("created_at");
- if(error){message(error.message);return;}
- const list=document.getElementById("studentList");
+  .select("*,groups(name)")
+  .order("created_at");
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ const list=$("studentList");
  list.innerHTML="";
+
  (data||[]).forEach(s=>{
-  list.innerHTML+=`<div class="item"><b>${escapeHTML(s.full_name)}</b><br><span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span></div>`;
+  list.innerHTML+=`
+   <div class="item">
+    <b>${escapeHTML(s.full_name)}</b><br>
+    <span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>
+   </div>`;
  });
- if(!data?.length) list.innerHTML="<p class='small'>Hələ şagird əlavə edilməyib.</p>";
+
+ if(!data?.length){
+  list.innerHTML="<p class='small'>Hələ şagird əlavə edilməyib.</p>";
+ }
 }
 
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  }[c]));
 }
 
-db.auth.getSession().then(({data})=>{
- if(data.session) loadApp();
+db.auth.onAuthStateChange((event,session)=>{
+ if(session){
+  loadApp();
+ }else if(event==="SIGNED_OUT"){
+  $("dashboard").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+ }
 });
+
+(async()=>{
+ const {data,error}=await db.auth.getSession();
+
+ if(error){
+  message("Sessiya xətası: "+error.message);
+  return;
+ }
+
+ if(data.session){
+  await loadApp();
+ }
+})();
 </script>
+
 </body>
 </html>
