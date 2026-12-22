@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BilikNöqtə</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5fa;color:#17233b;font-family:Arial,sans-serif}
@@ -15,19 +16,28 @@ header p{margin:7px 0 0;color:#c8d8ed}
 main{max-width:850px;margin:25px auto;padding:15px}
 .card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 15px #152b5010}
 h2{margin-top:0}
+h3{margin-bottom:10px}
 input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #d5deea;font-size:15px}
 button{background:#174b83;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 button.secondary{background:#e8eef6;color:#17385d}
+button.danger{background:#a93232}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 nav button{width:auto;flex:1;min-width:100px}
 .item{padding:12px;border-bottom:1px solid #e5eaf1}
 .small{color:#65758b;font-size:13px}
 .hidden{display:none!important}
 #message{padding:10px;color:#174b83;overflow-wrap:anywhere}
+.question-card{border:1px solid #dce4ef;padding:15px;border-radius:12px;margin:14px 0;background:#fafcff}
+.question-card h3{color:#174b83}
+.option-label{font-size:13px;color:#52647b;font-weight:bold;margin-top:8px;display:block}
+.correct-label{font-weight:bold;color:#174b83;margin-top:10px;display:block}
+.test-title{font-weight:bold;font-size:17px}
+.empty{color:#65758b;padding:12px}
 </style>
 </head>
-<body>
 
+<body>
 <header>
 <h1>📘 BilikNöqtə</h1>
 <p>Təhsil və qiymətləndirmə platforması</p>
@@ -76,7 +86,28 @@ nav button{width:auto;flex:1;min-width:100px}
 
 <section id="tests" class="card hidden">
 <h2>Testlər</h2>
-<p>Test yaratma və avtomatik yoxlama növbəti mərhələdə əlavə olunacaq.</p>
+
+<div class="card">
+<h3>Yeni test yarat</h3>
+
+<input id="testTitle" placeholder="Testin adı (məsələn: Azərbaycan dili - KSQ 1)">
+
+<select id="testGroup">
+<option value="">Qrup seç (istəyə bağlı)</option>
+</select>
+
+<div id="questionList"></div>
+
+<button class="secondary" onclick="addQuestion()">+ Yeni sual əlavə et</button>
+<button id="saveTestBtn" onclick="saveTest()">Testi yadda saxla</button>
+</div>
+
+<div class="card">
+<h3>Yaradılmış testlər</h3>
+<div id="testList">
+<p class="empty">Testlər yüklənir...</p>
+</div>
+</div>
 </section>
 </section>
 </main>
@@ -135,7 +166,7 @@ async function register(){
    message("Qeydiyyat uğurludur.");
    await loadApp();
   }else{
-   message("Təsdiq məktubu göndərildi. Gmail-də Confirm email düyməsinə basın. Sonra bu sayta qayıdıb daxil olun.");
+   message("E-poçt təsdiqi tələb oluna bilər. Sonra daxil olun.");
   }
  }catch(error){
   message("Xəta: "+error.message);
@@ -203,12 +234,17 @@ async function loadApp(){
 
  await loadGroups();
  await loadStudents();
+ await loadTests();
 }
 
 function showPage(page){
  ["students","groups","tests"].forEach(id=>{
   $(id).classList.toggle("hidden",id!==page);
  });
+
+ if(page==="tests"){
+  loadTests();
+ }
 }
 
 async function addGroup(){
@@ -252,13 +288,20 @@ async function loadGroups(){
  }
 
  const select=$("studentGroup");
+ const testSelect=$("testGroup");
+
  select.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';
+ testSelect.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';
 
  const list=$("groupList");
  list.innerHTML="";
 
  (data||[]).forEach(g=>{
-  select.innerHTML+=`<option value="${g.id}">${escapeHTML(g.name)}</option>`;
+  const option=`<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`;
+
+  select.innerHTML+=option;
+  testSelect.innerHTML+=option;
+
   list.innerHTML+=`<div class="item">${escapeHTML(g.name)}</div>`;
  });
 }
@@ -322,6 +365,217 @@ async function loadStudents(){
  if(!data?.length){
   list.innerHTML="<p class='small'>Hələ şagird əlavə edilməyib.</p>";
  }
+}
+
+/* TEST YARATMA SİSTEMİ */
+
+let questionCounter=0;
+
+function addQuestion(){
+ questionCounter++;
+
+ const number=questionCounter;
+
+ const card=document.createElement("div");
+ card.className="question-card";
+ card.dataset.number=number;
+
+ card.innerHTML=`
+  <h3>Sual ${number}</h3>
+
+  <input class="question-text" placeholder="Sualın mətnini yazın">
+
+  <label class="option-label">A variantı</label>
+  <input class="option" data-option="A" placeholder="A cavabını yazın">
+
+  <label class="option-label">B variantı</label>
+  <input class="option" data-option="B" placeholder="B cavabını yazın">
+
+  <label class="option-label">C variantı</label>
+  <input class="option" data-option="C" placeholder="C cavabını yazın">
+
+  <label class="option-label">D variantı</label>
+  <input class="option" data-option="D" placeholder="D cavabını yazın">
+
+  <label class="option-label">E variantı</label>
+  <input class="option" data-option="E" placeholder="E cavabını yazın">
+
+  <label class="correct-label">Düzgün cavab</label>
+  <select class="correct-option">
+   <option value="">Düzgün cavabı seçin</option>
+   <option value="A">A</option>
+   <option value="B">B</option>
+   <option value="C">C</option>
+   <option value="D">D</option>
+   <option value="E">E</option>
+  </select>
+
+  <button class="danger" type="button" onclick="removeQuestion(this)">Sualı sil</button>
+ `;
+
+ $("questionList").appendChild(card);
+ updateQuestionNumbers();
+}
+
+function removeQuestion(button){
+ button.closest(".question-card").remove();
+ updateQuestionNumbers();
+}
+
+function updateQuestionNumbers(){
+ document.querySelectorAll(".question-card").forEach((card,index)=>{
+  card.querySelector("h3").textContent="Sual "+(index+1);
+ });
+}
+
+async function saveTest(){
+ const title=$("testTitle").value.trim();
+ const group=$("testGroup").value||null;
+
+ const cards=[...document.querySelectorAll(".question-card")];
+
+ if(!title){
+  message("Testin adını yazın.");
+  return;
+ }
+
+ if(cards.length===0){
+  message("Testə ən azı bir sual əlavə edin.");
+  return;
+ }
+
+ const questions=[];
+
+ for(let i=0;i<cards.length;i++){
+  const card=cards[i];
+
+  const question=card.querySelector(".question-text").value.trim();
+  const options={};
+
+  card.querySelectorAll(".option").forEach(input=>{
+   options[input.dataset.option]=input.value.trim();
+  });
+
+  const correct=card.querySelector(".correct-option").value;
+
+  if(!question){
+   message((i+1)+". sualın mətnini yazın.");
+   return;
+  }
+
+  if(Object.values(options).some(value=>!value)){
+   message((i+1)+". sualın bütün A–E variantlarını doldurun.");
+   return;
+  }
+
+  if(!correct){
+   message((i+1)+". sual üçün düzgün cavabı seçin.");
+   return;
+  }
+
+  questions.push({
+   question_text:question,
+   option_a:options.A,
+   option_b:options.B,
+   option_c:options.C,
+   option_d:options.D,
+   option_e:options.E,
+   correct_option:correct
+  });
+ }
+
+ const {data:{user},error:userError}=await db.auth.getUser();
+
+ if(userError || !user){
+  message("Sessiya bitib. Yenidən daxil olun.");
+  return;
+ }
+
+ const saveButton=$("saveTestBtn");
+ saveButton.disabled=true;
+ message("Test yadda saxlanılır...");
+
+ let testId=null;
+
+ try{
+  const {data:test,error:testError}=await db
+   .from("tests")
+   .insert({
+    teacher_id:user.id,
+    group_id:group,
+    title:title
+   })
+   .select()
+   .single();
+
+  if(testError) throw testError;
+
+  testId=test.id;
+
+  const rows=questions.map(q=>({
+   ...q,
+   test_id:testId
+  }));
+
+  const {error:questionError}=await db
+   .from("test_questions")
+   .insert(rows);
+
+  if(questionError) throw questionError;
+
+  $("testTitle").value="";
+  $("testGroup").value="";
+  $("questionList").innerHTML="";
+  questionCounter=0;
+
+  message("Test uğurla yadda saxlanıldı!");
+  await loadTests();
+
+ }catch(error){
+  if(testId){
+   await db.from("tests").delete().eq("id",testId);
+  }
+
+  message("Test yadda saxlanmadı: "+error.message);
+ }finally{
+  saveButton.disabled=false;
+ }
+}
+
+async function loadTests(){
+ const list=$("testList");
+
+ const {data,error}=await db
+  .from("tests")
+  .select("*,groups(name),test_questions(id)")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  list.innerHTML="<p class='empty'>Testlər yüklənmədi: "+escapeHTML(error.message)+"</p>";
+  return;
+ }
+
+ list.innerHTML="";
+
+ if(!data || data.length===0){
+  list.innerHTML="<p class='empty'>Hələ test yaradılmayıb.</p>";
+  return;
+ }
+
+ data.forEach(test=>{
+  const count=test.test_questions?.length||0;
+
+  list.innerHTML+=`
+   <div class="item">
+    <div class="test-title">${escapeHTML(test.title)}</div>
+    <p class="small">
+     Qrup: ${escapeHTML(test.groups?.name||"Təyin edilməyib")}
+     <br>
+     Sual sayı: ${count}
+    </p>
+   </div>
+  `;
+ });
 }
 
 function escapeHTML(value){
