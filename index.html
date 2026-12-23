@@ -56,6 +56,11 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 .group-tile{background:linear-gradient(120deg,#f0f6ff,#e7f1ff);border:1px solid #dce9fb;border-radius:13px;padding:14px;margin:10px 0}
 .group-tile strong{font-size:16px;color:#174b83}
 .auth-note{background:#f1f7ff;padding:12px;border-radius:10px;color:#526b8b;font-size:13px}
+.account-status{display:inline-block;margin-top:7px;padding:6px 9px;border-radius:8px;background:#fff5df;color:#8a5a00;font-size:12px;font-weight:bold}
+.account-status.created{background:#e1f7eb;color:#137044}
+.credentials-box{border:1px solid #a9d9bd;background:#f0fff5;border-radius:14px;padding:16px;margin:15px 0}
+.credentials-value{font-size:16px;font-weight:bold;overflow-wrap:anywhere;background:white;border:1px dashed #9ac8aa;border-radius:8px;padding:10px;margin:7px 0}
+.warning-note{font-size:13px;color:#8a5a00;background:#fff7e6;padding:10px;border-radius:8px}
 @media(max-width:550px){
  main{padding:9px;margin:12px auto}.card{padding:15px}
  .stat-row{gap:5px}.stat{padding:10px 4px}.stat strong{font-size:20px}
@@ -99,9 +104,18 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 <div class="page-heading"><h2>👨‍🎓 Şagirdlər</h2><button class="secondary small-btn" onclick="showPage('groups')">Qruplara keç</button></div>
 <input id="studentName" placeholder="Şagirdin adı və soyadı">
 <select id="studentGroup"><option value="">Qrup seç (istəyə bağlı)</option></select>
-<input id="studentUsername" placeholder="İstifadəçi adı (istəyə bağlı)">
+<input id="studentUsername" placeholder="İstifadəçi adı (giriş hesabı üçün lazımdır)">
+<p class="small">Şagird əlavə edərkən istifadəçi adı boş qala bilər. Giriş hesabı yaratmaq üçün əvvəlcə unikal istifadəçi adı yazın və yadda saxlayın.</p>
 <button id="studentSaveBtn" onclick="saveStudent()">Şagird əlavə et</button>
 <button id="studentCancelBtn" class="secondary hidden" onclick="cancelStudentEdit()">Redaktədən imtina et</button>
+<div id="loginCredentials" class="credentials-box hidden" aria-live="polite">
+<h3 style="margin-top:0">🔐 Şagirdin giriş məlumatları</h3>
+<p id="credentialStudent" class="small"></p>
+<label class="option-label">İstifadəçi adı</label><div id="credentialUsername" class="credentials-value"></div>
+<label class="option-label">Müvəqqəti şifrə</label><div id="credentialPassword" class="credentials-value"></div>
+<p class="warning-note">Bu şifrə yalnız indi göstərilir. Pəncərəni bağlamazdan əvvəl məlumatları şagirdə təhlükəsiz şəkildə çatdırın. Şifrə bazada saxlanılmır.</p>
+<div class="actions"><button class="small-btn green" onclick="copyCredentials()">Məlumatları kopyala</button><button class="small-btn secondary" onclick="hideCredentials()">Bağla</button></div>
+</div>
 <h3>Şagird siyahısı</h3><div id="studentList"></div>
 </section>
 
@@ -160,10 +174,11 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 
 <script>
 const SUPABASE_URL="https://jwauostzqvjplrdvcqgu.supabase.co";
-const SUPABASE_KEY="sb_publishable_gU2PEy57JTRitUNsIbvx6Q_ZNIAM9_W";
+const SUPABASE_KEY="sb_publishable_gU2PEy57JTRitUNsIbvx6Q_ZNIAM9W";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let bankQuestions=[],questionCounter=0,editingBankId=null,editingStudentId=null,bankLoading=false,savingTest=false;
+let latestCredentials=null,creatingLoginFor=null;
 
 function message(text){$("message").textContent=text}
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -186,13 +201,13 @@ async function login(){
  try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session){message("Giriş uğurludur.");await loadApp()}}
  catch(e){message("Giriş xətası: "+e.message)}finally{setLoading(false)}
 }
-async function logout(){const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");message("Hesabdan çıxıldı.")}
+async function logout(){hideCredentials();const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");message("Hesabdan çıxıldı.")}
 async function loadApp(){
  try{await getCurrentUser();$("auth").classList.add("hidden");$("dashboard").classList.remove("hidden");
   await loadGroups();await loadStudents();await loadTests();await loadBank();await updateStats();
  }catch(e){message("Məlumatlar yüklənmədi: "+e.message)}
 }
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden")}});
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");hideCredentials()}});
 async function restoreSession(){const {data,error}=await db.auth.getSession();if(error){message(error.message);return}if(data.session)await loadApp()}
 restoreSession();
 
@@ -200,6 +215,7 @@ restoreSession();
 function showPage(page){
  ["students","groups","groupDetail","tests","questions"].forEach(id=>$(id).classList.toggle("hidden",id!==page));
  $("testView").classList.add("hidden");
+ if(page!=="students")hideCredentials();
  if(page==="tests"){loadTests();updateBankSelect()}
  if(page==="questions")loadBank();
  updateStats();
@@ -258,15 +274,19 @@ async function deleteGroup(id){
 
 /* ŞAGİRDLƏR */
 async function saveStudent(){
- const name=$("studentName").value.trim(),group=$("studentGroup").value||null,username=$("studentUsername").value.trim()||null;
+ const name=$("studentName").value.trim(),group=$("studentGroup").value||null,username=$("studentUsername").value.trim().toLowerCase()||null;
  if(!name){message("Şagirdin adını yazın.");return}
+ if(username&&!/^[a-z0-9._-]{3,30}$/.test(username)){message("İstifadəçi adı 3-30 simvol olmalı, yalnız ingilis hərfləri, rəqəmlər, nöqtə, tire və alt xətdən ibarət olmalıdır.");return}
  try{
   let result;
-  if(editingStudentId)result=await db.from("students").update({full_name:name,group_id:group,username}).eq("id",editingStudentId);
-  else{const user=await getCurrentUser();result=await db.from("students").insert({full_name:name,group_id:group,username,teacher_id:user.id})}
+  if(editingStudentId){
+   const old=window.currentStudents?.find(x=>String(x.id)===String(editingStudentId));
+   if(old?.auth_user_id&&username!==String(old.username||"").toLowerCase()){message("Bu şagirdin giriş hesabı artıq yaradılıb. İstifadəçi adını sonradan dəyişmək hazırda deaktivdir.");return}
+   result=await db.from("students").update({full_name:name,group_id:group,username}).eq("id",editingStudentId)
+  }else{const user=await getCurrentUser();result=await db.from("students").insert({full_name:name,group_id:group,username,teacher_id:user.id})}
   if(result.error)throw result.error;
   message(editingStudentId?"Şagird məlumatları yeniləndi.":"Şagird əlavə edildi.");cancelStudentEdit();await loadStudents();await updateStats();
-  if(!$("groupDetail").classList.contains("hidden")){const gid=$("studentGroup").value;if(gid)await openGroup(gid)}
+  if(!$ ("groupDetail").classList.contains("hidden")){const gid=$("studentGroup").value;if(gid)await openGroup(gid)}
  }catch(e){message("Şagird yadda saxlanmadı: "+e.message)}
 }
 function editStudent(id){
@@ -281,11 +301,62 @@ async function deleteStudent(id){
  try{const {error}=await db.from("students").delete().eq("id",id);if(error)throw error;message("Şagird uğurla silindi.");await loadStudents();await updateStats()}
  catch(e){message("Şagird silinmədi: "+e.message)}
 }
+function hideCredentials(){
+ latestCredentials=null;
+ const panel=$("loginCredentials");if(panel)panel.classList.add("hidden");
+ if($("credentialUsername"))$("credentialUsername").textContent="";
+ if($("credentialPassword"))$("credentialPassword").textContent="";
+ if($("credentialStudent"))$("credentialStudent").textContent="";
+}
+function showCredentials(data){
+ latestCredentials={username:data.username,password:data.password,student_name:data.student_name};
+ $("credentialStudent").textContent=data.student_name||"Şagird";
+ $("credentialUsername").textContent=data.username;
+ $("credentialPassword").textContent=data.password;
+ $("loginCredentials").classList.remove("hidden");
+ $("loginCredentials").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function copyCredentials(){
+ if(!latestCredentials){message("Kopyalamaq üçün giriş məlumatı yoxdur.");return}
+ const text=`BilikNöqtə giriş məlumatları\nŞagird: ${latestCredentials.student_name}\nİstifadəçi adı: ${latestCredentials.username}\nŞifrə: ${latestCredentials.password}`;
+ try{await navigator.clipboard.writeText(text);message("Giriş məlumatları kopyalandı.")}
+ catch(e){message("Avtomatik kopyalama mümkün olmadı. Məlumatları ekrandan əl ilə köçürün.")}
+}
+async function readFunctionError(error){
+ let detail=error?.message||"Naməlum xəta";
+ try{if(error?.context){const body=await error.context.json();if(body?.error)detail=body.error;else if(body?.message)detail=body.message}}catch{}
+ return detail;
+}
+async function createStudentLogin(id){
+ if(creatingLoginFor)return;
+ const student=window.currentStudents?.find(s=>String(s.id)===String(id));
+ if(!student){message("Şagird tapılmadı. Siyahını yeniləyin.");return}
+ if(student.auth_user_id){message("Bu şagirdin giriş hesabı artıq yaradılıb.");return}
+ if(!student.username){message("Əvvəlcə şagirdi redaktə edin, unikal istifadəçi adı yazın və yadda saxlayın.");editStudent(id);return}
+ if(!confirm(`${student.full_name} üçün giriş hesabı yaradılsın?`))return;
+ creatingLoginFor=id;hideCredentials();
+ const buttons=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);buttons.forEach(b=>{b.disabled=true;b.textContent="Hesab yaradılır..."});
+ message("Şagird üçün təhlükəsiz giriş hesabı yaradılır...");
+ try{
+  const {data,error}=await db.functions.invoke("super-handler",{body:{action:"create_login",student_id:id}});
+  if(error)throw new Error(await readFunctionError(error));
+  if(!data?.success||!data?.username||!data?.password)throw new Error(data?.error||"Serverdən düzgün cavab alınmadı.");
+  showCredentials(data);message("Şagird hesabı yaradıldı. Giriş məlumatlarını indi təhlükəsiz saxlayın.");
+  await loadStudents();
+ }catch(e){message("Şagird hesabı yaradılmadı: "+e.message);}
+ finally{creatingLoginFor=null;const current=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);current.forEach(b=>{b.disabled=false;b.textContent="🔐 Giriş hesabı yarat"})}
+}
 async function loadStudents(){
  const {data,error}=await db.from("students").select("*,groups(name)").order("created_at");
  if(error){message("Şagirdlər yüklənmədi: "+error.message);return}
  window.currentStudents=data||[];$("studentList").innerHTML="";
- window.currentStudents.forEach(s=>{const div=document.createElement("div");div.className="item";div.innerHTML=`<b>${escapeHTML(s.full_name)}</b><br><span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>${s.username?`<br><span class="small">İstifadəçi adı: ${escapeHTML(s.username)}</span>`:""}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə</button><button class="small-btn danger" onclick="deleteStudent('${s.id}')">🗑 Sil</button></div>`;$("studentList").appendChild(div)});
+ window.currentStudents.forEach(s=>{
+  const div=document.createElement("div");div.className="item";
+  const account=s.auth_user_id?'<span class="account-status created">✓ Giriş hesabı yaradılıb</span>':'<span class="account-status">Giriş hesabı yaradılmayıb</span>';
+  const accountButton=s.auth_user_id?"":`<button class="small-btn green" data-login-student="${escapeHTML(s.id)}" onclick="createStudentLogin('${s.id}')">🔐 Giriş hesabı yarat</button>`;
+  div.innerHTML=`<b>${escapeHTML(s.full_name)}</b><br><span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>${s.username?`<br><span class="small">İstifadəçi adı: ${escapeHTML(s.username)}</span>`:'<br><span class="small">İstifadəçi adı təyin edilməyib</span>'}<br>${account}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə</button>${accountButton}<button class="small-btn danger" onclick="deleteStudent('${s.id}')">🗑 Sil</button></div>`;
+  $("studentList").appendChild(div)
+ });
  if(!window.currentStudents.length)$("studentList").innerHTML='<p class="empty">Hələ şagird əlavə edilməyib.</p>';
  $("studentCount").textContent=window.currentStudents.length;
 }
