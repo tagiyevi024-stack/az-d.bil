@@ -425,6 +425,53 @@ async function addGroup(){
  }
 }
 
+/* YENİ: QRUP SİLMƏ */
+
+async function deleteGroup(id){
+ if(!confirm("Bu qrupu silmək istəyirsiniz?")) return;
+
+ try{
+  const {count:studentCount,error:studentError}=await db
+   .from("students")
+   .select("id",{count:"exact",head:true})
+   .eq("group_id",id);
+
+  if(studentError) throw studentError;
+
+  if(studentCount>0){
+   message("Bu qrupda "+studentCount+" şagird var. Əvvəlcə onları başqa qrupa keçirin və ya silin.");
+   return;
+  }
+
+  const {count:testCount,error:testError}=await db
+   .from("tests")
+   .select("id",{count:"exact",head:true})
+   .eq("group_id",id);
+
+  if(testError) throw testError;
+
+  if(testCount>0){
+   message("Bu qrupa aid "+testCount+" test var. Əvvəlcə həmin testləri silin.");
+   return;
+  }
+
+  const {error}=await db.from("groups")
+   .delete()
+   .eq("id",id);
+
+  if(error) throw error;
+
+  message("Qrup uğurla silindi.");
+
+  await loadGroups();
+  await loadStudents();
+  await updateStats();
+
+ }catch(error){
+  message("Qrup silinmədi: "+error.message);
+ }
+}
+
 async function loadGroups(){
  const {data,error}=await db.from("groups")
   .select("*").order("created_at");
@@ -450,7 +497,12 @@ async function loadGroups(){
 
   const div=document.createElement("div");
   div.className="item";
-  div.innerHTML=`<b>${escapeHTML(g.name)}</b>`;
+  div.innerHTML=`
+   <b>${escapeHTML(g.name)}</b>
+   <div class="actions">
+    <button class="small-btn danger" onclick="deleteGroup('${g.id}')">🗑 Qrupu sil</button>
+   </div>
+  `;
   $("groupList").appendChild(div);
  });
 
@@ -497,6 +549,28 @@ async function addStudent(){
  }
 }
 
+/* YENİ: ŞAGİRD SİLMƏ */
+
+async function deleteStudent(id){
+ if(!confirm("Bu şagirdi silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.")) return;
+
+ try{
+  const {error}=await db.from("students")
+   .delete()
+   .eq("id",id);
+
+  if(error) throw error;
+
+  message("Şagird uğurla silindi.");
+
+  await loadStudents();
+  await updateStats();
+
+ }catch(error){
+  message("Şagird silinmədi: "+error.message);
+ }
+}
+
 async function loadStudents(){
  const {data,error}=await db.from("students")
   .select("*,groups(name)")
@@ -516,6 +590,9 @@ async function loadStudents(){
    <b>${escapeHTML(s.full_name)}</b><br>
    <span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>
    ${s.username?`<br><span class="small">İstifadəçi adı: ${escapeHTML(s.username)}</span>`:""}
+   <div class="actions">
+    <button class="small-btn danger" onclick="deleteStudent('${s.id}')">🗑 Şagirdi sil</button>
+   </div>
   `;
   $("studentList").appendChild(div);
  });
