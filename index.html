@@ -74,12 +74,28 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 <main>
 <div id="message"></div>
 <section id="auth" class="card">
-<h2>👨‍🏫 Müəllim kabineti</h2>
+<h2 id="authTitle">👨‍🏫 Müəllim kabineti</h2>
+<div class="actions">
+<button id="teacherModeBtn" class="secondary" onclick="setLoginMode('teacher')">Müəllim girişi</button>
+<button id="studentModeBtn" class="secondary" onclick="setLoginMode('student')">Şagird girişi</button>
+</div>
+<div id="teacherAuthFields">
 <input id="email" type="email" placeholder="E-poçt ünvanı">
 <input id="password" type="password" placeholder="Şifrə (ən azı 6 simvol)">
 <button id="registerBtn" onclick="register()">Qeydiyyatdan keç</button>
 <button id="loginBtn" class="secondary" onclick="login()">Daxil ol</button>
 <p class="auth-note">İlk dəfə istifadə edirsinizsə, qeydiyyatdan keçin. E-poçt təsdiqi aktivdirsə, əvvəlcə poçtunuza gələn təsdiq linkinə daxil olun.</p>
+</div>
+<div id="studentAuthFields" class="hidden">
+<input id="studentLoginUsername" autocomplete="username" placeholder="Şagird istifadəçi adı">
+<input id="studentLoginPassword" type="password" autocomplete="current-password" placeholder="Şifrə">
+<button id="studentLoginBtn" onclick="studentLogin()">Şagird kimi daxil ol</button>
+<p class="auth-note">İstifadəçi adı və şifrəni müəlliminizdən alın. Şagirdlər özləri qeydiyyatdan keçmirlər.</p>
+</div>
+</section>
+<section id="studentDashboard" class="hidden">
+<div class="card"><h2 id="studentWelcome">👨‍🎓 Şagird kabineti</h2><p class="small">Burada sizə təyin edilmiş testlər görünəcək.</p><button class="secondary" onclick="logout()">Hesabdan çıx</button></div>
+<div class="card"><h2>📝 Mənim testlərim</h2><div id="studentTestList"><p class="empty">Testlər yüklənir...</p></div></div>
 </section>
 
 <section id="dashboard" class="hidden">
@@ -179,10 +195,23 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSe
 const $=id=>document.getElementById(id);
 let bankQuestions=[],questionCounter=0,editingBankId=null,editingStudentId=null,bankLoading=false,savingTest=false;
 let latestCredentials=null,creatingLoginFor=null;
+let loginMode="teacher",currentStudentProfile=null;
 
 function message(text){$("message").textContent=text}
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setLoading(v){$("registerBtn").disabled=v;$("loginBtn").disabled=v}
+function setLoginMode(mode){
+ loginMode=mode;
+ $("authTitle").textContent=mode==="student"?"👨‍🎓 Şagird girişi":"👨‍🏫 Müəllim kabineti";
+ $("teacherAuthFields").classList.toggle("hidden",mode!=="teacher");
+ $("studentAuthFields").classList.toggle("hidden",mode!=="student");
+ $("teacherModeBtn").classList.toggle("green",mode==="teacher");
+ $("studentModeBtn").classList.toggle("green",mode==="student");
+ message("");
+}
+function studentEmailFromUsername(username){
+ return username.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9._-]/g,"")+"@students.biliknoqte.com";
+}
 async function getCurrentUser(){const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user)throw new Error("Sessiya bitib. Yenidən daxil olun.");return data.user}
 
 /* QEYDIYYAT VƏ GİRİŞ */
@@ -201,13 +230,48 @@ async function login(){
  try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session){message("Giriş uğurludur.");await loadApp()}}
  catch(e){message("Giriş xətası: "+e.message)}finally{setLoading(false)}
 }
-async function logout(){hideCredentials();const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");message("Hesabdan çıxıldı.")}
+async function studentLogin(){
+ const username=$("studentLoginUsername").value.trim(),password=$("studentLoginPassword").value;
+ if(!username||!password){message("İstifadəçi adı və şifrəni daxil edin.");return}
+ if(!/^[a-z0-9._-]{3,30}$/i.test(username)){message("İstifadəçi adı düzgün formatda deyil.");return}
+ $("studentLoginBtn").disabled=true;message("Şagird girişi yoxlanılır...");
+ try{
+  const email=studentEmailFromUsername(username);
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data.session)throw new Error("Giriş sessiyası yaradılmadı.");
+  await loadApp();
+  if(!currentStudentProfile){await db.auth.signOut();throw new Error("Bu hesab şagird hesabı kimi tanınmadı. Müəlliminizlə əlaqə saxlayın.")}
+ }catch(e){message("Şagird giriş xətası: "+e.message)}
+ finally{$("studentLoginBtn").disabled=false}
+}
+async function logout(){hideCredentials();currentStudentProfile=null;const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");setLoginMode("teacher");message("Hesabdan çıxıldı.")}
 async function loadApp(){
- try{await getCurrentUser();$("auth").classList.add("hidden");$("dashboard").classList.remove("hidden");
-  await loadGroups();await loadStudents();await loadTests();await loadBank();await updateStats();
+ try{
+  const user=await getCurrentUser();
+  const {data:student,error:studentError}=await db.from("students").select("id,full_name,group_id,teacher_id").eq("auth_user_id",user.id).maybeSingle();
+  if(studentError)throw studentError;
+  $("auth").classList.add("hidden");
+  if(student){
+   currentStudentProfile=student;$("dashboard").classList.add("hidden");$("studentDashboard").classList.remove("hidden");
+   $("studentWelcome").textContent="👨‍🎓 Xoş gəlmisiniz, "+student.full_name;
+   await loadStudentTests();
+  }else{
+   currentStudentProfile=null;$("studentDashboard").classList.add("hidden");$("dashboard").classList.remove("hidden");
+   await loadGroups();await loadStudents();await loadTests();await loadBank();await updateStats();
+  }
  }catch(e){message("Məlumatlar yüklənmədi: "+e.message)}
 }
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");hideCredentials()}});
+async function loadStudentTests(){
+ const list=$("studentTestList");list.innerHTML='<p class="empty">Testlər yüklənir...</p>';
+ try{
+  const {data,error}=await db.from("tests").select("id,title,duration_minutes,created_at,group_id,test_questions(id)").order("created_at",{ascending:false});
+  if(error)throw error;list.innerHTML="";
+  if(!data?.length){list.innerHTML='<p class="empty">Hazırda sizə təyin edilmiş test yoxdur.</p>';return}
+  data.forEach(t=>{const d=document.createElement("div");d.className="item";d.innerHTML=`<div class="test-title">${escapeHTML(t.title)}</div><div class="small">Sual sayı: ${t.test_questions?.length||0}</div><div class="small">Müddət: ${escapeHTML(t.duration_minutes||30)} dəqiqə</div><span class="account-status created">Təyin edilib</span>`;list.appendChild(d)});
+ }catch(e){list.innerHTML=`<p class="empty">Testlər yüklənmədi: ${escapeHTML(e.message)}</p>`}
+}
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");currentStudentProfile=null;hideCredentials()}});
 async function restoreSession(){const {data,error}=await db.auth.getSession();if(error){message(error.message);return}if(data.session)await loadApp()}
 restoreSession();
 
