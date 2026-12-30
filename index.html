@@ -61,12 +61,20 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 .credentials-box{border:1px solid #a9d9bd;background:#f0fff5;border-radius:14px;padding:16px;margin:15px 0}
 .credentials-value{font-size:16px;font-weight:bold;overflow-wrap:anywhere;background:white;border:1px dashed #9ac8aa;border-radius:8px;padding:10px;margin:7px 0}
 .warning-note{font-size:13px;color:#8a5a00;background:#fff7e6;padding:10px;border-radius:8px}
-@media(max-width:550px){
- main{padding:9px;margin:12px auto}.card{padding:15px}
- .stat-row{gap:5px}.stat{padding:10px 4px}.stat strong{font-size:20px}
- nav button{min-width:42%;font-size:13px;padding:11px 7px}
- header{padding:21px 15px}header h1{font-size:25px}
-}
+.student-test-card{border:1px solid #dce8f8;border-radius:13px;padding:15px;margin:12px 0;background:#fbfdff}
+.test-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#edf4ff;padding:13px;border-radius:12px;margin-bottom:15px}
+.timer{font-size:19px;font-weight:bold;color:#174b83;background:white;padding:9px 13px;border-radius:9px;white-space:nowrap}
+.timer.warning{color:#c0392b;background:#fff0ed}
+.student-question{border:1px solid #dce7f5;border-radius:13px;padding:15px;margin:13px 0;background:#fff}
+.student-question h3{margin:0 0 12px;color:#174b83;font-size:17px}
+.answer-option{display:flex;align-items:flex-start;gap:10px;background:#f2f6fc;border:1px solid #e1eaf6;padding:11px;border-radius:9px;margin:7px 0;cursor:pointer}
+.answer-option input{width:auto;margin:2px 0;flex-shrink:0}
+.answer-option:has(input:checked){background:#e4f0ff;border-color:#6ba4e9}
+.student-answer-text{min-height:110px}
+.result-score{font-size:34px;font-weight:bold;color:#2468c4;text-align:center;padding:18px}
+.result-panel{background:#f0f7ff;border:1px solid #d9e9fb;border-radius:14px;padding:18px;text-align:center}
+.result-detail{color:#526b8b;margin:8px 0}
+@media(max-width:550px){main{padding:9px;margin:12px auto}.card{padding:15px}.stat-row{gap:5px}.stat{padding:10px 4px}.stat strong{font-size:20px}nav button{min-width:42%;font-size:13px;padding:11px 7px}header{padding:21px 15px}header h1{font-size:25px}}
 </style>
 </head>
 <body>
@@ -93,9 +101,22 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 <p class="auth-note">İstifadəçi adı və şifrəni müəlliminizdən alın. Şagirdlər özləri qeydiyyatdan keçmirlər.</p>
 </div>
 </section>
+
 <section id="studentDashboard" class="hidden">
 <div class="card"><h2 id="studentWelcome">👨‍🎓 Şagird kabineti</h2><p class="small">Burada sizə təyin edilmiş testlər görünəcək.</p><button class="secondary" onclick="logout()">Hesabdan çıx</button></div>
-<div class="card"><h2>📝 Mənim testlərim</h2><div id="studentTestList"><p class="empty">Testlər yüklənir...</p></div></div>
+<div id="studentTestListCard" class="card"><h2>📝 Mənim testlərim</h2><div id="studentTestList"><p class="empty">Testlər yüklənir...</p></div></div>
+<div id="studentTestPlayer" class="card hidden">
+<div class="page-heading"><h2 id="studentTestTitle">Test</h2><button class="secondary small-btn" onclick="leaveStudentTest()">← Testlərə qayıt</button></div>
+<div class="test-topbar"><div id="studentTestInfo" class="small"></div><div id="studentTimer" class="timer">30:00</div></div>
+<div id="studentQuestionArea"></div>
+<button id="submitStudentTestBtn" class="green" onclick="submitStudentTest()">Cavabları göndər</button>
+<p class="small">Cavablarınızı göndərməzdən əvvəl yoxlayın. Vaxt bitdikdə cavablar avtomatik göndəriləcək.</p>
+</div>
+<div id="studentTestResult" class="card hidden">
+<h2>📊 Test nəticəsi</h2>
+<div class="result-panel"><div class="result-score" id="studentResultScore">0 bal</div><div class="result-detail" id="studentResultTotal"></div><div class="result-detail" id="studentResultPending"></div></div>
+<button onclick="backToStudentTests()">Testlərimə qayıt</button>
+</div>
 </section>
 
 <section id="dashboard" class="hidden">
@@ -107,15 +128,9 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 <div class="stat"><strong id="testCount">0</strong><span class="small">Test</span></div>
 <div class="stat"><strong id="questionCount">0</strong><span class="small">Sual</span></div>
 </div>
-<nav>
-<button onclick="showPage('students')">👨‍🎓 Şagirdlər</button>
-<button onclick="showPage('groups')">👥 Qruplar</button>
-<button onclick="showPage('tests')">📝 Testlər</button>
-<button onclick="showPage('questions')">📚 Suallarım</button>
-</nav>
+<nav><button onclick="showPage('students')">👨‍🎓 Şagirdlər</button><button onclick="showPage('groups')">👥 Qruplar</button><button onclick="showPage('tests')">📝 Testlər</button><button onclick="showPage('questions')">📚 Suallarım</button></nav>
 <button class="secondary" onclick="logout()">Hesabdan çıx</button>
 </div>
-
 <section id="students" class="card hidden">
 <div class="page-heading"><h2>👨‍🎓 Şagirdlər</h2><button class="secondary small-btn" onclick="showPage('groups')">Qruplara keç</button></div>
 <input id="studentName" placeholder="Şagirdin adı və soyadı">
@@ -125,8 +140,7 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 <button id="studentSaveBtn" onclick="saveStudent()">Şagird əlavə et</button>
 <button id="studentCancelBtn" class="secondary hidden" onclick="cancelStudentEdit()">Redaktədən imtina et</button>
 <div id="loginCredentials" class="credentials-box hidden" aria-live="polite">
-<h3 style="margin-top:0">🔐 Şagirdin giriş məlumatları</h3>
-<p id="credentialStudent" class="small"></p>
+<h3 style="margin-top:0">🔐 Şagirdin giriş məlumatları</h3><p id="credentialStudent" class="small"></p>
 <label class="option-label">İstifadəçi adı</label><div id="credentialUsername" class="credentials-value"></div>
 <label class="option-label">Müvəqqəti şifrə</label><div id="credentialPassword" class="credentials-value"></div>
 <p class="warning-note">Bu şifrə yalnız indi göstərilir. Pəncərəni bağlamazdan əvvəl məlumatları şagirdə təhlükəsiz şəkildə çatdırın. Şifrə bazada saxlanılmır.</p>
@@ -134,390 +148,118 @@ hr{border:0;border-top:1px solid #e5edf7;margin:25px 0}
 </div>
 <h3>Şagird siyahısı</h3><div id="studentList"></div>
 </section>
-
 <section id="groups" class="card hidden">
-<h2>👥 Qruplar və siniflər</h2>
-<input id="groupName" placeholder="Məsələn: 9A qrupu">
-<button onclick="addGroup()">+ Yeni qrup yarat</button>
-<h3>Yaradılmış qruplar</h3><div id="groupList"></div>
+<h2>👥 Qruplar və siniflər</h2><input id="groupName" placeholder="Məsələn: 9A qrupu"><button onclick="addGroup()">+ Yeni qrup yarat</button><h3>Yaradılmış qruplar</h3><div id="groupList"></div>
 </section>
-
 <section id="groupDetail" class="card hidden">
-<div class="page-heading"><h2 id="groupDetailTitle">Qrup kabineti</h2><button class="secondary small-btn" onclick="showPage('groups')">← Qruplara qayıt</button></div>
-<p class="small">Bu bölmədə seçilmiş qrupa aid şagirdləri görə bilərsiniz.</p>
-<div id="groupStudentList"></div>
+<div class="page-heading"><h2 id="groupDetailTitle">Qrup kabineti</h2><button class="secondary small-btn" onclick="showPage('groups')">← Qruplara qayıt</button></div><p class="small">Bu bölmədə seçilmiş qrupa aid şagirdləri görə bilərsiniz.</p><div id="groupStudentList"></div>
 </section>
-
 <section id="tests" class="hidden">
 <div class="card">
-<h2>📝 Yeni test yarat</h2>
-<input id="testTitle" placeholder="Testin adı">
+<h2>📝 Yeni test yarat</h2><input id="testTitle" placeholder="Testin adı">
 <select id="testGroup"><option value="">Qrup seç (istəyə bağlı)</option></select>
-<div id="questionList"></div>
-<button class="secondary" onclick="addQuestion()">+ Yeni sual yarat</button>
-<div class="card">
-<h3>📚 Sual bazasından istifadə et</h3>
-<select id="bankSelect"><option value="">Mövcud sualı seç</option></select>
-<button class="secondary" onclick="addBankQuestion()">Seçilmiş sualı testə əlavə et</button>
-</div>
+<label class="option-label">Test müddəti (dəqiqə)</label><input id="testDuration" type="number" min="1" max="300" value="30">
+<div id="questionList"></div><button class="secondary" onclick="addQuestion()">+ Yeni sual yarat</button>
+<div class="card"><h3>📚 Sual bazasından istifadə et</h3><select id="bankSelect"><option value="">Mövcud sualı seç</option></select><button class="secondary" onclick="addBankQuestion()">Seçilmiş sualı testə əlavə et</button></div>
 <button id="saveTestBtn" onclick="saveTest()">Testi yadda saxla</button>
 </div>
 <div class="card"><h2>📋 Yaradılmış testlər</h2><div id="testList"><p class="empty">Testlər yüklənir...</p></div></div>
-<div id="testView" class="card hidden">
-<h2 id="viewTestTitle">Testə baxış</h2><div id="viewTestQuestions"></div>
-<button class="secondary" onclick="closeTestView()">Bağla</button>
-</div>
+<div id="testView" class="card hidden"><h2 id="viewTestTitle">Testə baxış</h2><div id="viewTestQuestions"></div><button class="secondary" onclick="closeTestView()">Bağla</button></div>
 </section>
-
 <section id="questions" class="card hidden">
-<h2>📚 Mənim sual bazam</h2>
-<p class="small">Suallarınızı burada saxlayın, redaktə edin və yeni testlərdə təkrar istifadə edin.</p>
-<input id="questionSearch" class="search" placeholder="🔍 Sual axtar..." oninput="renderBank()">
-<div id="bankList"><p class="empty">Suallar yüklənir...</p></div>
-<hr>
-<h2 id="bankFormTitle">➕ Yeni sual yarat</h2>
-<input id="bankQuestionText" placeholder="Sualın mətnini yazın">
-<div id="bankOptions"></div>
-<label class="option-label">Düzgün cavab</label>
-<select id="bankCorrect"><option value="">Düzgün cavabı seçin</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
-<label class="option-label">Sualın balı</label>
-<input id="bankPoints" type="number" min="0.01" step="0.01" value="1">
-<button id="bankSaveBtn" onclick="saveBankQuestion()">Sualı yadda saxla</button>
-<button id="bankCancelBtn" class="secondary hidden" onclick="cancelBankEdit()">Redaktədən imtina et</button>
+<h2>📚 Mənim sual bazam</h2><p class="small">Suallarınızı burada saxlayın, redaktə edin və yeni testlərdə təkrar istifadə edin.</p>
+<input id="questionSearch" class="search" placeholder="🔍 Sual axtar..." oninput="renderBank()"><div id="bankList"><p class="empty">Suallar yüklənir...</p></div><hr>
+<h2 id="bankFormTitle">➕ Yeni sual yarat</h2><input id="bankQuestionText" placeholder="Sualın mətnini yazın"><div id="bankOptions"></div>
+<label class="option-label">Düzgün cavab</label><select id="bankCorrect"><option value="">Düzgün cavabı seçin</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+<label class="option-label">Sualın balı</label><input id="bankPoints" type="number" min="0.01" step="0.01" value="1">
+<button id="bankSaveBtn" onclick="saveBankQuestion()">Sualı yadda saxla</button><button id="bankCancelBtn" class="secondary hidden" onclick="cancelBankEdit()">Redaktədən imtina et</button>
 </section>
 </section>
 </main>
-
 <script>
 const SUPABASE_URL="https://jwauostzqvjplrdvcqgu.supabase.co";
 const SUPABASE_KEY="sb_publishable_gU2PEy57JTRitUNsIbvx6Q_ZNIAM9_W";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let bankQuestions=[],questionCounter=0,editingBankId=null,editingStudentId=null,bankLoading=false,savingTest=false;
-let latestCredentials=null,creatingLoginFor=null;
-let loginMode="teacher",currentStudentProfile=null;
+let latestCredentials=null,creatingLoginFor=null,loginMode="teacher",currentStudentProfile=null;
+let activeStudentAttempt=null,activeStudentQuestions=[],studentTimerInterval=null,studentSecondsLeft=0,studentSubmitting=false;
 
 function message(text){$("message").textContent=text}
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setLoading(v){$("registerBtn").disabled=v;$("loginBtn").disabled=v}
-function setLoginMode(mode){
- loginMode=mode;
- $("authTitle").textContent=mode==="student"?"👨‍🎓 Şagird girişi":"👨‍🏫 Müəllim kabineti";
- $("teacherAuthFields").classList.toggle("hidden",mode!=="teacher");
- $("studentAuthFields").classList.toggle("hidden",mode!=="student");
- $("teacherModeBtn").classList.toggle("green",mode==="teacher");
- $("studentModeBtn").classList.toggle("green",mode==="student");
- message("");
-}
-function studentEmailFromUsername(username){
- return username.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9._-]/g,"")+"@students.biliknoqte.com";
-}
+function setLoginMode(mode){loginMode=mode;$("authTitle").textContent=mode==="student"?"👨‍🎓 Şagird girişi":"👨‍🏫 Müəllim kabineti";$("teacherAuthFields").classList.toggle("hidden",mode!=="teacher");$("studentAuthFields").classList.toggle("hidden",mode!=="student");$("teacherModeBtn").classList.toggle("green",mode==="teacher");$("studentModeBtn").classList.toggle("green",mode==="student");message("")}
+function studentEmailFromUsername(username){return username.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9._-]/g,"")+"@students.biliknoqte.com"}
 async function getCurrentUser(){const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user)throw new Error("Sessiya bitib. Yenidən daxil olun.");return data.user}
+async function register(){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6){message("Düzgün e-poçt və ən azı 6 simvolluq şifrə daxil edin.");return}setLoading(true);message("Qeydiyyat aparılır...");try{const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){message("Qeydiyyat uğurludur.");await loadApp()}else message("E-poçt təsdiqi tələb olunur. E-poçtunuzu təsdiqlədikdən sonra daxil olun.")}catch(e){message("Xəta: "+e.message)}finally{setLoading(false)}}
+async function login(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password){message("E-poçt və şifrənizi daxil edin.");return}setLoading(true);message("Giriş yoxlanılır...");try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session){message("Giriş uğurludur.");await loadApp()}}catch(e){message("Giriş xətası: "+e.message)}finally{setLoading(false)}}
+async function studentLogin(){const username=$("studentLoginUsername").value.trim(),password=$("studentLoginPassword").value;if(!username||!password){message("İstifadəçi adı və şifrəni daxil edin.");return}if(!/^[a-z0-9._-]{3,30}$/i.test(username)){message("İstifadəçi adı düzgün formatda deyil.");return}$("studentLoginBtn").disabled=true;message("Şagird girişi yoxlanılır...");try{const {data,error}=await db.auth.signInWithPassword({email:studentEmailFromUsername(username),password});if(error)throw error;if(!data.session)throw new Error("Giriş sessiyası yaradılmadı.");await loadApp();if(!currentStudentProfile){await db.auth.signOut();throw new Error("Bu hesab şagird hesabı kimi tanınmadı. Müəlliminizlə əlaqə saxlayın.")}}catch(e){message("Şagird giriş xətası: "+e.message)}finally{$("studentLoginBtn").disabled=false}}
+async function logout(){stopStudentTimer();hideCredentials();currentStudentProfile=null;activeStudentAttempt=null;const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");setLoginMode("teacher");message("Hesabdan çıxıldı.")}
+async function loadApp(){try{const user=await getCurrentUser();const {data:student,error:studentError}=await db.from("students").select("id,full_name,group_id,teacher_id").eq("auth_user_id",user.id).maybeSingle();if(studentError)throw studentError;$("auth").classList.add("hidden");if(student){currentStudentProfile=student;$("dashboard").classList.add("hidden");$("studentDashboard").classList.remove("hidden");$("studentTestListCard").classList.remove("hidden");$("studentTestPlayer").classList.add("hidden");$("studentTestResult").classList.add("hidden");$("studentWelcome").textContent="👨‍🎓 Xoş gəlmisiniz, "+student.full_name;await loadStudentTests()}else{currentStudentProfile=null;$("studentDashboard").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadGroups();await loadStudents();await loadTests();await loadBank();await updateStats()}}catch(e){message("Məlumatlar yüklənmədi: "+e.message)}}
 
-/* QEYDIYYAT VƏ GİRİŞ */
-async function register(){
- const email=$("email").value.trim(),password=$("password").value;
- if(!email||password.length<6){message("Düzgün e-poçt və ən azı 6 simvolluq şifrə daxil edin.");return}
- setLoading(true);message("Qeydiyyat aparılır...");
- try{const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;
-  if(data.session){message("Qeydiyyat uğurludur.");await loadApp()}else message("E-poçt təsdiqi tələb olunur. E-poçtunuzu təsdiqlədikdən sonra daxil olun.")
- }catch(e){message("Xəta: "+e.message)}finally{setLoading(false)}
-}
-async function login(){
- const email=$("email").value.trim(),password=$("password").value;
- if(!email||!password){message("E-poçt və şifrənizi daxil edin.");return}
- setLoading(true);message("Giriş yoxlanılır...");
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session){message("Giriş uğurludur.");await loadApp()}}
- catch(e){message("Giriş xətası: "+e.message)}finally{setLoading(false)}
-}
-async function studentLogin(){
- const username=$("studentLoginUsername").value.trim(),password=$("studentLoginPassword").value;
- if(!username||!password){message("İstifadəçi adı və şifrəni daxil edin.");return}
- if(!/^[a-z0-9._-]{3,30}$/i.test(username)){message("İstifadəçi adı düzgün formatda deyil.");return}
- $("studentLoginBtn").disabled=true;message("Şagird girişi yoxlanılır...");
- try{
-  const email=studentEmailFromUsername(username);
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  if(!data.session)throw new Error("Giriş sessiyası yaradılmadı.");
-  await loadApp();
-  if(!currentStudentProfile){await db.auth.signOut();throw new Error("Bu hesab şagird hesabı kimi tanınmadı. Müəlliminizlə əlaqə saxlayın.")}
- }catch(e){message("Şagird giriş xətası: "+e.message)}
- finally{$("studentLoginBtn").disabled=false}
-}
-async function logout(){hideCredentials();currentStudentProfile=null;const {error}=await db.auth.signOut();if(error){message(error.message);return}$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");setLoginMode("teacher");message("Hesabdan çıxıldı.")}
-async function loadApp(){
- try{
-  const user=await getCurrentUser();
-  const {data:student,error:studentError}=await db.from("students").select("id,full_name,group_id,teacher_id").eq("auth_user_id",user.id).maybeSingle();
-  if(studentError)throw studentError;
-  $("auth").classList.add("hidden");
-  if(student){
-   currentStudentProfile=student;$("dashboard").classList.add("hidden");$("studentDashboard").classList.remove("hidden");
-   $("studentWelcome").textContent="👨‍🎓 Xoş gəlmisiniz, "+student.full_name;
-   await loadStudentTests();
-  }else{
-   currentStudentProfile=null;$("studentDashboard").classList.add("hidden");$("dashboard").classList.remove("hidden");
-   await loadGroups();await loadStudents();await loadTests();await loadBank();await updateStats();
-  }
- }catch(e){message("Məlumatlar yüklənmədi: "+e.message)}
-}
-async function loadStudentTests(){
- const list=$("studentTestList");list.innerHTML='<p class="empty">Testlər yüklənir...</p>';
- try{
-  const {data,error}=await db.from("tests").select("id,title,duration_minutes,created_at,group_id,test_questions(id)").order("created_at",{ascending:false});
-  if(error)throw error;list.innerHTML="";
-  if(!data?.length){list.innerHTML='<p class="empty">Hazırda sizə təyin edilmiş test yoxdur.</p>';return}
-  data.forEach(t=>{const d=document.createElement("div");d.className="item";d.innerHTML=`<div class="test-title">${escapeHTML(t.title)}</div><div class="small">Sual sayı: ${t.test_questions?.length||0}</div><div class="small">Müddət: ${escapeHTML(t.duration_minutes||30)} dəqiqə</div><span class="account-status created">Təyin edilib</span>`;list.appendChild(d)});
- }catch(e){list.innerHTML=`<p class="empty">Testlər yüklənmədi: ${escapeHTML(e.message)}</p>`}
-}
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");currentStudentProfile=null;hideCredentials()}});
+/* ŞAGİRD TESTLƏRİ — server yalnız həmin şagirdə təyin olunmuş testləri qaytarır */
+async function invokeHandler(body){const {data,error}=await db.functions.invoke("super-handler",{body});if(error)throw new Error(await readFunctionError(error));if(!data?.success)throw new Error(data?.error||data?.message||"Server əməliyyatı uğursuz oldu.");return data}
+async function loadStudentTests(){const list=$("studentTestList");list.innerHTML='<p class="empty">Testlər yüklənir...</p>';try{const data=await invokeHandler({action:"get_student_tests"});const tests=data.tests||[];list.innerHTML="";if(!tests.length){list.innerHTML='<p class="empty">Hazırda sizə təyin edilmiş test yoxdur.</p>';return}tests.forEach(t=>{const d=document.createElement("div");d.className="student-test-card";d.innerHTML=`<div class="test-title">${escapeHTML(t.title||"Adsız test")}</div><div class="small">Sual sayı: ${escapeHTML(t.question_count??0)}</div><div class="small">Müddət: ${escapeHTML(t.duration_minutes||30)} dəqiqə</div><span class="account-status created">Təyin edilib</span><button type="button" onclick="startStudentTest('${escapeHTML(t.id)}')">Testə başla →</button>`;list.appendChild(d)})}catch(e){list.innerHTML=`<p class="empty">Testlər yüklənmədi: ${escapeHTML(e.message)}</p>`}}
+async function startStudentTest(testId){if(!currentStudentProfile)return;message("Test açılır...");try{const data=await invokeHandler({action:"start_test",test_id:testId});if(!data.attempt_id)throw new Error("Test cəhdi yaradılmadı.");activeStudentAttempt=data.attempt_id;activeStudentQuestions=data.questions||[];if(!activeStudentQuestions.length)throw new Error("Bu testdə sual yoxdur.");const test=data.test||{};$("studentTestTitle").textContent=test.title||"Test";$("studentTestInfo").textContent=activeStudentQuestions.length+" sual";renderStudentQuestions();$("studentTestListCard").classList.add("hidden");$("studentTestResult").classList.add("hidden");$("studentTestPlayer").classList.remove("hidden");$("studentTestPlayer").scrollIntoView({behavior:"smooth",block:"start"});startStudentTimer(Number(test.duration_minutes)||30);message("Test başladı. Uğurlar!")}catch(e){message("Test açıla bilmədi: "+e.message)}}
+function isWrittenQuestion(q){const type=String(q.question_type||"").toLowerCase();return type.includes("written")||type.includes("essay")||type.includes("open")||type.includes("text")||(!q.option_a&&!q.option_b&&!q.option_c&&!q.option_d&&!q.option_e)}
+function renderStudentQuestions(){const area=$("studentQuestionArea");area.innerHTML="";activeStudentQuestions.forEach((q,index)=>{const box=document.createElement("div");box.className="student-question";let answerHTML;if(isWrittenQuestion(q)){answerHTML=`<label class="option-label">Cavabınız</label><textarea class="student-answer-text" data-question-id="${escapeHTML(q.id)}" placeholder="Cavabınızı buraya yazın..."></textarea>`}else{answerHTML=["A","B","C","D","E"].map(letter=>{const value=q["option_"+letter.toLowerCase()];if(value===null||value===undefined||String(value).trim()==="")return "";return `<label class="answer-option"><input type="radio" name="student_q_${escapeHTML(q.id)}" value="${letter}"><span><b>${letter})</b> ${escapeHTML(value)}</span></label>`}).join("")}box.innerHTML=`<h3>${index+1}. ${escapeHTML(q.question_text)}</h3><div class="question-meta">Bal: ${escapeHTML(q.points??1)}</div>${answerHTML}`;area.appendChild(box)})}
+function collectStudentAnswers(){return activeStudentQuestions.map(q=>{if(isWrittenQuestion(q)){const el=document.querySelector(`textarea[data-question-id="${CSS.escape(String(q.id))}"]`);return{question_id:q.id,answer_text:el?.value?.trim()||""}}const selected=document.querySelector(`input[name="student_q_${CSS.escape(String(q.id))}"]:checked`);return{question_id:q.id,selected_option:selected?.value||""}})}
+function startStudentTimer(minutes){stopStudentTimer();studentSecondsLeft=Math.max(1,Math.floor(minutes*60));updateStudentTimer();studentTimerInterval=setInterval(()=>{studentSecondsLeft--;updateStudentTimer();if(studentSecondsLeft<=0){stopStudentTimer();message("Vaxt bitdi. Cavablar göndərilir...");submitStudentTest(true)}},1000)}
+function updateStudentTimer(){const m=Math.floor(studentSecondsLeft/60),s=studentSecondsLeft%60;const el=$("studentTimer");el.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");el.classList.toggle("warning",studentSecondsLeft<=300)}
+function stopStudentTimer(){if(studentTimerInterval){clearInterval(studentTimerInterval);studentTimerInterval=null}}
+async function submitStudentTest(auto=false){if(studentSubmitting||!activeStudentAttempt)return;if(!auto&&!confirm("Cavabları göndərmək istəyirsiniz?"))return;studentSubmitting=true;stopStudentTimer();$("submitStudentTestBtn").disabled=true;message("Cavablar yoxlanılır...");try{const answers=collectStudentAnswers();const data=await invokeHandler({action:"submit_test",attempt_id:activeStudentAttempt,answers});$("studentTestPlayer").classList.add("hidden");$("studentTestResult").classList.remove("hidden");const score=Number(data.score??0),total=Number(data.total_points??0);$("studentResultScore").textContent=score+" / "+total+" bal";$("studentResultTotal").textContent=data.message||"Test cavabları qəbul edildi.";const pending=Number(data.pending_written??data.written_answers_need_checking??0);$("studentResultPending").textContent=pending>0?pending+" yazılı cavab müəllim tərəfindən yoxlanılmalıdır.":"Yoxlanılmalı yazılı cavab yoxdur.";activeStudentAttempt=null;activeStudentQuestions=[];message("Test uğurla göndərildi.")}catch(e){message("Cavablar göndərilmədi: "+e.message);if(studentSecondsLeft>0)startStudentTimer(studentSecondsLeft/60)}finally{studentSubmitting=false;$("submitStudentTestBtn").disabled=false}}
+function leaveStudentTest(){if(activeStudentAttempt&&!confirm("Testdən çıxmaq istəyirsiniz? Başlanmış cəhdiniz serverdə qala bilər."))return;stopStudentTimer();$("studentTestPlayer").classList.add("hidden");$("studentTestListCard").classList.remove("hidden");activeStudentAttempt=null;activeStudentQuestions=[]}
+async function backToStudentTests(){$("studentTestResult").classList.add("hidden");$("studentTestListCard").classList.remove("hidden");activeStudentAttempt=null;activeStudentQuestions=[];await loadStudentTests()}
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadApp(),0);if(event==="SIGNED_OUT"){stopStudentTimer();$("dashboard").classList.add("hidden");$("studentDashboard").classList.add("hidden");$("auth").classList.remove("hidden");currentStudentProfile=null;hideCredentials()}});
 async function restoreSession(){const {data,error}=await db.auth.getSession();if(error){message(error.message);return}if(data.session)await loadApp()}
 restoreSession();
 
 /* SƏHİFƏLƏR */
-function showPage(page){
- ["students","groups","groupDetail","tests","questions"].forEach(id=>$(id).classList.toggle("hidden",id!==page));
- $("testView").classList.add("hidden");
- if(page!=="students")hideCredentials();
- if(page==="tests"){loadTests();updateBankSelect()}
- if(page==="questions")loadBank();
- updateStats();
-}
-
+function showPage(page){["students","groups","groupDetail","tests","questions"].forEach(id=>$(id).classList.toggle("hidden",id!==page));$("testView").classList.add("hidden");if(page!=="students")hideCredentials();if(page==="tests"){loadTests();updateBankSelect()}if(page==="questions")loadBank();updateStats()}
 /* STATİSTİKA */
-async function updateStats(){
- const tables=["students","groups","tests","question_bank"],ids=["studentCount","groupCount","testCount","questionCount"];
- const results=await Promise.all(tables.map(t=>db.from(t).select("id",{count:"exact",head:true})));
- results.forEach((r,i)=>{if(!r.error)$(ids[i]).textContent=r.count??0});
-}
-
+async function updateStats(){const tables=["students","groups","tests","question_bank"],ids=["studentCount","groupCount","testCount","questionCount"];const results=await Promise.all(tables.map(t=>db.from(t).select("id",{count:"exact",head:true})));results.forEach((r,i)=>{if(!r.error)$(ids[i]).textContent=r.count??0})}
 /* QRUPLAR */
-async function addGroup(){
- const name=$("groupName").value.trim();if(!name){message("Qrupun adını yazın.");return}
- try{const user=await getCurrentUser();const {error}=await db.from("groups").insert({name,teacher_id:user.id});if(error)throw error;
-  $("groupName").value="";message("Qrup yaradıldı.");await loadGroups();await updateStats()
- }catch(e){message("Xəta: "+e.message)}
-}
-async function loadGroups(){
- const {data,error}=await db.from("groups").select("*").order("created_at");
- if(error){message("Qruplar yüklənmədi: "+error.message);return}
- const studentSelect=$("studentGroup"),testSelect=$("testGroup");
- studentSelect.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';testSelect.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';$("groupList").innerHTML="";
- (data||[]).forEach(g=>{
-  [studentSelect,testSelect].forEach(sel=>{const op=document.createElement("option");op.value=g.id;op.textContent=g.name;sel.appendChild(op)});
-  const div=document.createElement("div");div.className="group-tile";
-  div.innerHTML=`<strong>👥 ${escapeHTML(g.name)}</strong><div class="actions"><button class="small-btn" onclick="openGroup('${g.id}')">Qrupa daxil ol</button><button class="small-btn danger" onclick="deleteGroup('${g.id}')">🗑 Sil</button></div>`;
-  $("groupList").appendChild(div);
- });
- if(!data?.length)$("groupList").innerHTML='<p class="empty">Hələ qrup yaradılmayıb.</p>';
- $("groupCount").textContent=data?.length||0;
-}
-async function openGroup(id){
- try{
-  const {data:group,error:gErr}=await db.from("groups").select("*").eq("id",id).single();if(gErr)throw gErr;
-  const {data:students,error:sErr}=await db.from("students").select("*,groups(name)").eq("group_id",id).order("created_at");if(sErr)throw sErr;
-  $("groupDetailTitle").textContent="👥 "+group.name;
-  const box=$("groupStudentList");box.innerHTML="";
-  if(!students?.length)box.innerHTML='<p class="empty">Bu qrupda hələ şagird yoxdur.</p>';
-  (students||[]).forEach(s=>{const div=document.createElement("div");div.className="item";div.innerHTML=`<b>${escapeHTML(s.full_name)}</b>${s.username?`<div class="small">İstifadəçi adı: ${escapeHTML(s.username)}</div>`:""}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə et</button></div>`;box.appendChild(div)});
-  showPage("groupDetail");$("groupDetail").classList.remove("hidden");$("groupDetail").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){message("Qrup açıla bilmədi: "+e.message)}
-}
-async function deleteGroup(id){
- if(!confirm("Bu qrupu silmək istəyirsiniz?"))return;
- try{
-  const {count:sc,error:se}=await db.from("students").select("id",{count:"exact",head:true}).eq("group_id",id);if(se)throw se;
-  if(sc>0){message("Bu qrupda "+sc+" şagird var. Əvvəlcə onları başqa qrupa keçirin və ya silin.");return}
-  const {count:tc,error:te}=await db.from("tests").select("id",{count:"exact",head:true}).eq("group_id",id);if(te)throw te;
-  if(tc>0){message("Bu qrupa aid "+tc+" test var. Əvvəlcə həmin testləri silin.");return}
-  const {error}=await db.from("groups").delete().eq("id",id);if(error)throw error;
-  message("Qrup uğurla silindi.");await loadGroups();await updateStats()
- }catch(e){message("Qrup silinmədi: "+e.message)}
-}
+async function addGroup(){const name=$("groupName").value.trim();if(!name){message("Qrupun adını yazın.");return}try{const user=await getCurrentUser();const {error}=await db.from("groups").insert({name,teacher_id:user.id});if(error)throw error;$("groupName").value="";message("Qrup yaradıldı.");await loadGroups();await updateStats()}catch(e){message("Xəta: "+e.message)}}
+async function loadGroups(){const {data,error}=await db.from("groups").select("*").order("created_at");if(error){message("Qruplar yüklənmədi: "+error.message);return}const studentSelect=$("studentGroup"),testSelect=$("testGroup");studentSelect.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';testSelect.innerHTML='<option value="">Qrup seç (istəyə bağlı)</option>';$("groupList").innerHTML="";(data||[]).forEach(g=>{[studentSelect,testSelect].forEach(sel=>{const op=document.createElement("option");op.value=g.id;op.textContent=g.name;sel.appendChild(op)});const div=document.createElement("div");div.className="group-tile";div.innerHTML=`<strong>👥 ${escapeHTML(g.name)}</strong><div class="actions"><button class="small-btn" onclick="openGroup('${g.id}')">Qrupa daxil ol</button><button class="small-btn danger" onclick="deleteGroup('${g.id}')">🗑 Sil</button></div>`;$("groupList").appendChild(div)});if(!data?.length)$("groupList").innerHTML='<p class="empty">Hələ qrup yaradılmayıb.</p>';$("groupCount").textContent=data?.length||0}
+async function openGroup(id){try{const {data:group,error:gErr}=await db.from("groups").select("*").eq("id",id).single();if(gErr)throw gErr;const {data:students,error:sErr}=await db.from("students").select("*,groups(name)").eq("group_id",id).order("created_at");if(sErr)throw sErr;$("groupDetailTitle").textContent="👥 "+group.name;const box=$("groupStudentList");box.innerHTML="";if(!students?.length)box.innerHTML='<p class="empty">Bu qrupda hələ şagird yoxdur.</p>';(students||[]).forEach(s=>{const div=document.createElement("div");div.className="item";div.innerHTML=`<b>${escapeHTML(s.full_name)}</b>${s.username?`<div class="small">İstifadəçi adı: ${escapeHTML(s.username)}</div>`:""}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə et</button></div>`;box.appendChild(div)});showPage("groupDetail");$("groupDetail").classList.remove("hidden");$("groupDetail").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){message("Qrup açıla bilmədi: "+e.message)}}
+async function deleteGroup(id){if(!confirm("Bu qrupu silmək istəyirsiniz?"))return;try{const {count:sc,error:se}=await db.from("students").select("id",{count:"exact",head:true}).eq("group_id",id);if(se)throw se;if(sc>0){message("Bu qrupda "+sc+" şagird var. Əvvəlcə onları başqa qrupa keçirin və ya silin.");return}const {count:tc,error:te}=await db.from("tests").select("id",{count:"exact",head:true}).eq("group_id",id);if(te)throw te;if(tc>0){message("Bu qrupa aid "+tc+" test var. Əvvəlcə həmin testləri silin.");return}const {error}=await db.from("groups").delete().eq("id",id);if(error)throw error;message("Qrup uğurla silindi.");await loadGroups();await updateStats()}catch(e){message("Qrup silinmədi: "+e.message)}}
 
 /* ŞAGİRDLƏR */
-async function saveStudent(){
- const name=$("studentName").value.trim(),group=$("studentGroup").value||null,username=$("studentUsername").value.trim().toLowerCase()||null;
- if(!name){message("Şagirdin adını yazın.");return}
- if(username&&!/^[a-z0-9._-]{3,30}$/.test(username)){message("İstifadəçi adı 3-30 simvol olmalı, yalnız ingilis hərfləri, rəqəmlər, nöqtə, tire və alt xətdən ibarət olmalıdır.");return}
- try{
-  let result;
-  if(editingStudentId){
-   const old=window.currentStudents?.find(x=>String(x.id)===String(editingStudentId));
-   if(old?.auth_user_id&&username!==String(old.username||"").toLowerCase()){message("Bu şagirdin giriş hesabı artıq yaradılıb. İstifadəçi adını sonradan dəyişmək hazırda deaktivdir.");return}
-   result=await db.from("students").update({full_name:name,group_id:group,username}).eq("id",editingStudentId)
-  }else{const user=await getCurrentUser();result=await db.from("students").insert({full_name:name,group_id:group,username,teacher_id:user.id})}
-  if(result.error)throw result.error;
-  message(editingStudentId?"Şagird məlumatları yeniləndi.":"Şagird əlavə edildi.");cancelStudentEdit();await loadStudents();await updateStats();
-  if(!$ ("groupDetail").classList.contains("hidden")){const gid=$("studentGroup").value;if(gid)await openGroup(gid)}
- }catch(e){message("Şagird yadda saxlanmadı: "+e.message)}
-}
-function editStudent(id){
- const s=window.currentStudents?.find(x=>String(x.id)===String(id));
- if(!s){message("Şagird məlumatı tapılmadı. Şagirdlər bölməsindən redaktə edin.");return}
- editingStudentId=id;$("studentName").value=s.full_name||"";$("studentGroup").value=s.group_id||"";$("studentUsername").value=s.username||"";
- $("studentSaveBtn").textContent="Dəyişiklikləri yadda saxla";$("studentCancelBtn").classList.remove("hidden");showPage("students");$("studentName").scrollIntoView({behavior:"smooth",block:"center"});
-}
+async function saveStudent(){const name=$("studentName").value.trim(),group=$("studentGroup").value||null,username=$("studentUsername").value.trim().toLowerCase()||null;if(!name){message("Şagirdin adını yazın.");return}if(username&&!/^[a-z0-9._-]{3,30}$/.test(username)){message("İstifadəçi adı 3-30 simvol olmalı, yalnız ingilis hərfləri, rəqəmlər, nöqtə, tire və alt xətdən ibarət olmalıdır.");return}try{let result;if(editingStudentId){const old=window.currentStudents?.find(x=>String(x.id)===String(editingStudentId));if(old?.auth_user_id&&username!==String(old.username||"").toLowerCase()){message("Bu şagirdin giriş hesabı artıq yaradılıb. İstifadəçi adını sonradan dəyişmək hazırda deaktivdir.");return}result=await db.from("students").update({full_name:name,group_id:group,username}).eq("id",editingStudentId)}else{const user=await getCurrentUser();result=await db.from("students").insert({full_name:name,group_id:group,username,teacher_id:user.id})}if(result.error)throw result.error;message(editingStudentId?"Şagird məlumatları yeniləndi.":"Şagird əlavə edildi.");cancelStudentEdit();await loadStudents();await updateStats();if(!$("groupDetail").classList.contains("hidden")){const gid=$("studentGroup").value;if(gid)await openGroup(gid)}}catch(e){message("Şagird yadda saxlanmadı: "+e.message)}}
+function editStudent(id){const s=window.currentStudents?.find(x=>String(x.id)===String(id));if(!s){message("Şagird məlumatı tapılmadı. Şagirdlər bölməsindən redaktə edin.");return}editingStudentId=id;$("studentName").value=s.full_name||"";$("studentGroup").value=s.group_id||"";$("studentUsername").value=s.username||"";$("studentSaveBtn").textContent="Dəyişiklikləri yadda saxla";$("studentCancelBtn").classList.remove("hidden");showPage("students");$("studentName").scrollIntoView({behavior:"smooth",block:"center"})}
 function cancelStudentEdit(){editingStudentId=null;$("studentName").value="";$("studentGroup").value="";$("studentUsername").value="";$("studentSaveBtn").textContent="Şagird əlavə et";$("studentCancelBtn").classList.add("hidden")}
-async function deleteStudent(id){
- if(!confirm("Bu şagirdi silmək istədiyinizə əminsiniz?"))return;
- try{const {error}=await db.from("students").delete().eq("id",id);if(error)throw error;message("Şagird uğurla silindi.");await loadStudents();await updateStats()}
- catch(e){message("Şagird silinmədi: "+e.message)}
-}
-function hideCredentials(){
- latestCredentials=null;
- const panel=$("loginCredentials");if(panel)panel.classList.add("hidden");
- if($("credentialUsername"))$("credentialUsername").textContent="";
- if($("credentialPassword"))$("credentialPassword").textContent="";
- if($("credentialStudent"))$("credentialStudent").textContent="";
-}
-function showCredentials(data){
- latestCredentials={username:data.username,password:data.password,student_name:data.student_name};
- $("credentialStudent").textContent=data.student_name||"Şagird";
- $("credentialUsername").textContent=data.username;
- $("credentialPassword").textContent=data.password;
- $("loginCredentials").classList.remove("hidden");
- $("loginCredentials").scrollIntoView({behavior:"smooth",block:"center"});
-}
-async function copyCredentials(){
- if(!latestCredentials){message("Kopyalamaq üçün giriş məlumatı yoxdur.");return}
- const text=`BilikNöqtə giriş məlumatları\nŞagird: ${latestCredentials.student_name}\nİstifadəçi adı: ${latestCredentials.username}\nŞifrə: ${latestCredentials.password}`;
- try{await navigator.clipboard.writeText(text);message("Giriş məlumatları kopyalandı.")}
- catch(e){message("Avtomatik kopyalama mümkün olmadı. Məlumatları ekrandan əl ilə köçürün.")}
-}
-async function readFunctionError(error){
- let detail=error?.message||"Naməlum xəta";
- try{if(error?.context){const body=await error.context.json();if(body?.error)detail=body.error;else if(body?.message)detail=body.message}}catch{}
- return detail;
-}
-async function createStudentLogin(id){
- if(creatingLoginFor)return;
- const student=window.currentStudents?.find(s=>String(s.id)===String(id));
- if(!student){message("Şagird tapılmadı. Siyahını yeniləyin.");return}
- if(student.auth_user_id){message("Bu şagirdin giriş hesabı artıq yaradılıb.");return}
- if(!student.username){message("Əvvəlcə şagirdi redaktə edin, unikal istifadəçi adı yazın və yadda saxlayın.");editStudent(id);return}
- if(!confirm(`${student.full_name} üçün giriş hesabı yaradılsın?`))return;
- creatingLoginFor=id;hideCredentials();
- const buttons=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);buttons.forEach(b=>{b.disabled=true;b.textContent="Hesab yaradılır..."});
- message("Şagird üçün təhlükəsiz giriş hesabı yaradılır...");
- try{
-  const {data,error}=await db.functions.invoke("super-handler",{body:{action:"create_login",student_id:id}});
-  if(error)throw new Error(await readFunctionError(error));
-  if(!data?.success||!data?.username||!data?.password)throw new Error(data?.error||"Serverdən düzgün cavab alınmadı.");
-  showCredentials(data);message("Şagird hesabı yaradıldı. Giriş məlumatlarını indi təhlükəsiz saxlayın.");
-  await loadStudents();
- }catch(e){message("Şagird hesabı yaradılmadı: "+e.message);}
- finally{creatingLoginFor=null;const current=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);current.forEach(b=>{b.disabled=false;b.textContent="🔐 Giriş hesabı yarat"})}
-}
-async function loadStudents(){
- const {data,error}=await db.from("students").select("*,groups(name)").order("created_at");
- if(error){message("Şagirdlər yüklənmədi: "+error.message);return}
- window.currentStudents=data||[];$("studentList").innerHTML="";
- window.currentStudents.forEach(s=>{
-  const div=document.createElement("div");div.className="item";
-  const account=s.auth_user_id?'<span class="account-status created">✓ Giriş hesabı yaradılıb</span>':'<span class="account-status">Giriş hesabı yaradılmayıb</span>';
-  const accountButton=s.auth_user_id?"":`<button class="small-btn green" data-login-student="${escapeHTML(s.id)}" onclick="createStudentLogin('${s.id}')">🔐 Giriş hesabı yarat</button>`;
-  div.innerHTML=`<b>${escapeHTML(s.full_name)}</b><br><span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>${s.username?`<br><span class="small">İstifadəçi adı: ${escapeHTML(s.username)}</span>`:'<br><span class="small">İstifadəçi adı təyin edilməyib</span>'}<br>${account}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə</button>${accountButton}<button class="small-btn danger" onclick="deleteStudent('${s.id}')">🗑 Sil</button></div>`;
-  $("studentList").appendChild(div)
- });
- if(!window.currentStudents.length)$("studentList").innerHTML='<p class="empty">Hələ şagird əlavə edilməyib.</p>';
- $("studentCount").textContent=window.currentStudents.length;
-}
+async function deleteStudent(id){if(!confirm("Bu şagirdi silmək istədiyinizə əminsiniz?"))return;try{const {error}=await db.from("students").delete().eq("id",id);if(error)throw error;message("Şagird uğurla silindi.");await loadStudents();await updateStats()}catch(e){message("Şagird silinmədi: "+e.message)}}
+function hideCredentials(){latestCredentials=null;const panel=$("loginCredentials");if(panel)panel.classList.add("hidden");if($("credentialUsername"))$("credentialUsername").textContent="";if($("credentialPassword"))$("credentialPassword").textContent="";if($("credentialStudent"))$("credentialStudent").textContent=""}
+function showCredentials(data){latestCredentials={username:data.username,password:data.password,student_name:data.student_name};$("credentialStudent").textContent=data.student_name||"Şagird";$("credentialUsername").textContent=data.username;$("credentialPassword").textContent=data.password;$("loginCredentials").classList.remove("hidden");$("loginCredentials").scrollIntoView({behavior:"smooth",block:"center"})}
+async function copyCredentials(){if(!latestCredentials){message("Kopyalamaq üçün giriş məlumatı yoxdur.");return}const text=`BilikNöqtə giriş məlumatları\nŞagird: ${latestCredentials.student_name}\nİstifadəçi adı: ${latestCredentials.username}\nŞifrə: ${latestCredentials.password}`;try{await navigator.clipboard.writeText(text);message("Giriş məlumatları kopyalandı.")}catch(e){message("Avtomatik kopyalama mümkün olmadı. Məlumatları ekrandan əl ilə köçürün.")}}
+async function readFunctionError(error){let detail=error?.message||"Naməlum xəta";try{if(error?.context){const body=await error.context.json();if(body?.error)detail=body.error;else if(body?.message)detail=body.message}}catch{}return detail}
+async function createStudentLogin(id){if(creatingLoginFor)return;const student=window.currentStudents?.find(s=>String(s.id)===String(id));if(!student){message("Şagird tapılmadı. Siyahını yeniləyin.");return}if(student.auth_user_id){message("Bu şagirdin giriş hesabı artıq yaradılıb.");return}if(!student.username){message("Əvvəlcə şagirdi redaktə edin, unikal istifadəçi adı yazın və yadda saxlayın.");editStudent(id);return}if(!confirm(`${student.full_name} üçün giriş hesabı yaradılsın?`))return;creatingLoginFor=id;hideCredentials();const buttons=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);buttons.forEach(b=>{b.disabled=true;b.textContent="Hesab yaradılır..."});message("Şagird üçün təhlükəsiz giriş hesabı yaradılır...");try{const {data,error}=await db.functions.invoke("super-handler",{body:{action:"create_login",student_id:id}});if(error)throw new Error(await readFunctionError(error));if(!data?.success||!data?.username||!data?.password)throw new Error(data?.error||"Serverdən düzgün cavab alınmadı.");showCredentials(data);message("Şagird hesabı yaradıldı. Giriş məlumatlarını indi təhlükəsiz saxlayın.");await loadStudents()}catch(e){message("Şagird hesabı yaradılmadı: "+e.message)}finally{creatingLoginFor=null;const current=document.querySelectorAll(`[data-login-student="${CSS.escape(String(id))}"]`);current.forEach(b=>{b.disabled=false;b.textContent="🔐 Giriş hesabı yarat"})}}
+async function loadStudents(){const {data,error}=await db.from("students").select("*,groups(name)").order("created_at");if(error){message("Şagirdlər yüklənmədi: "+error.message);return}window.currentStudents=data||[];$("studentList").innerHTML="";window.currentStudents.forEach(s=>{const div=document.createElement("div");div.className="item";const account=s.auth_user_id?'<span class="account-status created">✓ Giriş hesabı yaradılıb</span>':'<span class="account-status">Giriş hesabı yaradılmayıb</span>';const accountButton=s.auth_user_id?"":`<button class="small-btn green" data-login-student="${escapeHTML(s.id)}" onclick="createStudentLogin('${s.id}')">🔐 Giriş hesabı yarat</button>`;div.innerHTML=`<b>${escapeHTML(s.full_name)}</b><br><span class="small">${escapeHTML(s.groups?.name||"Qrup seçilməyib")}</span>${s.username?`<br><span class="small">İstifadəçi adı: ${escapeHTML(s.username)}</span>`:'<br><span class="small">İstifadəçi adı təyin edilməyib</span>'}<br>${account}<div class="actions"><button class="small-btn secondary" onclick="editStudent('${s.id}')">✏️ Redaktə</button>${accountButton}<button class="small-btn danger" onclick="deleteStudent('${s.id}')">🗑 Sil</button></div>`;$("studentList").appendChild(div)});if(!window.currentStudents.length)$("studentList").innerHTML='<p class="empty">Hələ şagird əlavə edilməyib.</p>';$("studentCount").textContent=window.currentStudents.length}
 
 /* SUAL BAZASI */
-function createOptions(containerId){
- const c=$(containerId);c.innerHTML="";
- ["A","B","C","D","E"].forEach(l=>{const label=document.createElement("label");label.className="option-label";label.textContent=l+" variantı";const input=document.createElement("input");input.className="bank-option";input.dataset.option=l;input.placeholder=l+" cavabını yazın";c.append(label,input)})
-}
+function createOptions(containerId){const c=$(containerId);c.innerHTML="";["A","B","C","D","E"].forEach(l=>{const label=document.createElement("label");label.className="option-label";label.textContent=l+" variantı";const input=document.createElement("input");input.className="bank-option";input.dataset.option=l;input.placeholder=l+" cavabını yazın";c.append(label,input)})}
 createOptions("bankOptions");
 function readBankForm(){const o={};document.querySelectorAll("#bankOptions .bank-option").forEach(i=>o[i.dataset.option]=i.value.trim());return{question_text:$("bankQuestionText").value.trim(),option_a:o.A,option_b:o.B,option_c:o.C,option_d:o.D,option_e:o.E,correct_option:$("bankCorrect").value,points:Number($("bankPoints").value)}}
-function validateQuestion(q){
- if(!q.question_text){message("Sualın mətnini yazın.");return false}
- if(!q.option_a||!q.option_b||!q.option_c||!q.option_d||!q.option_e){message("Bütün A–E variantlarını doldurun.");return false}
- if(!q.correct_option){message("Düzgün cavabı seçin.");return false}
- if(!Number.isFinite(q.points)||q.points<=0){message("Sualın balı 0-dan böyük olmalıdır.");return false}
- return true
-}
-async function saveBankQuestion(){
- const q=readBankForm();if(!validateQuestion(q))return;$("bankSaveBtn").disabled=true;
- try{const user=await getCurrentUser();const result=editingBankId?await db.from("question_bank").update(q).eq("id",editingBankId).select():await db.from("question_bank").insert({...q,teacher_id:user.id}).select();if(result.error)throw result.error;
-  message(editingBankId?"Sual yeniləndi!":"Sual sual bazasına əlavə edildi!");cancelBankEdit();await loadBank();await updateStats()
- }catch(e){message("Xəta: "+e.message)}finally{$("bankSaveBtn").disabled=false}
-}
-async function loadBank(){
- if(bankLoading)return;bankLoading=true;
- try{const {data,error}=await db.from("question_bank").select("*").order("created_at",{ascending:false});if(error)throw error;bankQuestions=data||[];renderBank();updateBankSelect()}
- catch(e){$("bankList").innerHTML=`<p class="empty">Suallar yüklənmədi: ${escapeHTML(e.message)}</p>`;message(e.message)}
- finally{bankLoading=false}
-}
-function renderBank(){
- const list=$("bankList"),search=$("questionSearch").value.trim().toLocaleLowerCase("az");
- const filtered=bankQuestions.filter(q=>String(q.question_text||"").toLocaleLowerCase("az").includes(search));list.innerHTML="";
- if(!filtered.length){list.innerHTML='<p class="empty">Axtarışa uyğun sual tapılmadı.</p>';return}
- filtered.forEach((q,i)=>{const d=document.createElement("div");d.className="question-card";d.innerHTML=`<h3>${i+1}. ${escapeHTML(q.question_text)}</h3><div class="option-view">A) ${escapeHTML(q.option_a)}</div><div class="option-view">B) ${escapeHTML(q.option_b)}</div><div class="option-view">C) ${escapeHTML(q.option_c)}</div><div class="option-view">D) ${escapeHTML(q.option_d)}</div><div class="option-view">E) ${escapeHTML(q.option_e)}</div><div class="option-view correct-view">Düzgün cavab: ${escapeHTML(q.correct_option)}</div><div class="question-meta">Bal: ${escapeHTML(q.points)}</div><div class="actions"><button class="small-btn secondary" onclick="editBankQuestion('${q.id}')">✏️ Redaktə</button><button class="small-btn danger" onclick="deleteBankQuestion('${q.id}')">🗑 Sil</button></div>`;list.appendChild(d)})
-}
-function editBankQuestion(id){
- const q=bankQuestions.find(x=>String(x.id)===String(id));if(!q)return;editingBankId=id;$("bankQuestionText").value=q.question_text||"";
- document.querySelectorAll("#bankOptions .bank-option").forEach(i=>i.value=q["option_"+i.dataset.option.toLowerCase()]||"");
- $("bankCorrect").value=q.correct_option||"";$("bankPoints").value=q.points??1;$("bankFormTitle").textContent="✏️ Sualı redaktə et";$("bankSaveBtn").textContent="Dəyişiklikləri yadda saxla";$("bankCancelBtn").classList.remove("hidden");$("bankQuestionText").scrollIntoView({behavior:"smooth",block:"center"})
-}
+function validateQuestion(q){if(!q.question_text){message("Sualın mətnini yazın.");return false}if(!q.option_a||!q.option_b||!q.option_c||!q.option_d||!q.option_e){message("Bütün A–E variantlarını doldurun.");return false}if(!q.correct_option){message("Düzgün cavabı seçin.");return false}if(!Number.isFinite(q.points)||q.points<=0){message("Sualın balı 0-dan böyük olmalıdır.");return false}return true}
+async function saveBankQuestion(){const q=readBankForm();if(!validateQuestion(q))return;$("bankSaveBtn").disabled=true;try{const user=await getCurrentUser();const result=editingBankId?await db.from("question_bank").update(q).eq("id",editingBankId).select():await db.from("question_bank").insert({...q,teacher_id:user.id}).select();if(result.error)throw result.error;message(editingBankId?"Sual yeniləndi!":"Sual sual bazasına əlavə edildi!");cancelBankEdit();await loadBank();await updateStats()}catch(e){message("Xəta: "+e.message)}finally{$("bankSaveBtn").disabled=false}}
+async function loadBank(){if(bankLoading)return;bankLoading=true;try{const {data,error}=await db.from("question_bank").select("*").order("created_at",{ascending:false});if(error)throw error;bankQuestions=data||[];renderBank();updateBankSelect()}catch(e){$("bankList").innerHTML=`<p class="empty">Suallar yüklənmədi: ${escapeHTML(e.message)}</p>`;message(e.message)}finally{bankLoading=false}}
+function renderBank(){const list=$("bankList"),search=$("questionSearch").value.trim().toLocaleLowerCase("az");const filtered=bankQuestions.filter(q=>String(q.question_text||"").toLocaleLowerCase("az").includes(search));list.innerHTML="";if(!filtered.length){list.innerHTML='<p class="empty">Axtarışa uyğun sual tapılmadı.</p>';return}filtered.forEach((q,i)=>{const d=document.createElement("div");d.className="question-card";d.innerHTML=`<h3>${i+1}. ${escapeHTML(q.question_text)}</h3><div class="option-view">A) ${escapeHTML(q.option_a)}</div><div class="option-view">B) ${escapeHTML(q.option_b)}</div><div class="option-view">C) ${escapeHTML(q.option_c)}</div><div class="option-view">D) ${escapeHTML(q.option_d)}</div><div class="option-view">E) ${escapeHTML(q.option_e)}</div><div class="option-view correct-view">Düzgün cavab: ${escapeHTML(q.correct_option)}</div><div class="question-meta">Bal: ${escapeHTML(q.points)}</div><div class="actions"><button class="small-btn secondary" onclick="editBankQuestion('${q.id}')">✏️ Redaktə</button><button class="small-btn danger" onclick="deleteBankQuestion('${q.id}')">🗑 Sil</button></div>`;list.appendChild(d)})}
+function editBankQuestion(id){const q=bankQuestions.find(x=>String(x.id)===String(id));if(!q)return;editingBankId=id;$("bankQuestionText").value=q.question_text||"";document.querySelectorAll("#bankOptions .bank-option").forEach(i=>i.value=q["option_"+i.dataset.option.toLowerCase()]||"");$("bankCorrect").value=q.correct_option||"";$("bankPoints").value=q.points??1;$("bankFormTitle").textContent="✏️ Sualı redaktə et";$("bankSaveBtn").textContent="Dəyişiklikləri yadda saxla";$("bankCancelBtn").classList.remove("hidden");$("bankQuestionText").scrollIntoView({behavior:"smooth",block:"center"})}
 function cancelBankEdit(){editingBankId=null;$("bankQuestionText").value="";document.querySelectorAll("#bankOptions .bank-option").forEach(i=>i.value="");$("bankCorrect").value="";$("bankPoints").value=1;$("bankFormTitle").textContent="➕ Yeni sual yarat";$("bankSaveBtn").textContent="Sualı yadda saxla";$("bankCancelBtn").classList.add("hidden")}
-async function deleteBankQuestion(id){
- if(!confirm("Bu sualı sual bazasından silmək istəyirsiniz?"))return;
- try{const {error}=await db.from("question_bank").delete().eq("id",id);if(error)throw error;message("Sual silindi.");await loadBank();await updateStats()}catch(e){message("Sual silinmədi: "+e.message)}
-}
+async function deleteBankQuestion(id){if(!confirm("Bu sualı sual bazasından silmək istəyirsiniz?"))return;try{const {error}=await db.from("question_bank").delete().eq("id",id);if(error)throw error;message("Sual silindi.");await loadBank();await updateStats()}catch(e){message("Sual silinmədi: "+e.message)}}
 
 /* TEST YARATMA */
-function addQuestion(q=null){
- const card=document.createElement("div");card.className="question-card";
- card.innerHTML=`<h3>Sual</h3><textarea class="question-text" placeholder="Sualın mətnini yazın"></textarea>
- ${["A","B","C","D","E"].map(l=>`<label class="option-label">${l} variantı</label><input class="option" data-option="${l}">`).join("")}
- <label class="correct-label">Düzgün cavab</label><select class="correct-option"><option value="">Düzgün cavabı seçin</option>${["A","B","C","D","E"].map(l=>`<option value="${l}">${l}</option>`).join("")}</select>
- <label class="option-label">Sualın balı</label><input class="question-points" type="number" min="0.01" step="0.01" value="1"><button class="danger" type="button" onclick="removeQuestion(this)">Sualı sil</button>`;
- if(q){card.querySelector(".question-text").value=q.question_text||"";["A","B","C","D","E"].forEach(l=>card.querySelector(`[data-option="${l}"]`).value=q["option_"+l.toLowerCase()]||"");card.querySelector(".correct-option").value=q.correct_option||"";card.querySelector(".question-points").value=q.points??1}
- $("questionList").appendChild(card);updateQuestionNumbers()
-}
+function addQuestion(q=null){const card=document.createElement("div");card.className="question-card";card.innerHTML=`<h3>Sual</h3><textarea class="question-text" placeholder="Sualın mətnini yazın"></textarea>${["A","B","C","D","E"].map(l=>`<label class="option-label">${l} variantı</label><input class="option" data-option="${l}">`).join("")}<label class="correct-label">Düzgün cavab</label><select class="correct-option"><option value="">Düzgün cavabı seçin</option>${["A","B","C","D","E"].map(l=>`<option value="${l}">${l}</option>`).join("")}</select><label class="option-label">Sualın balı</label><input class="question-points" type="number" min="0.01" step="0.01" value="1"><button class="danger" type="button" onclick="removeQuestion(this)">Sualı sil</button>`;if(q){card.querySelector(".question-text").value=q.question_text||"";["A","B","C","D","E"].forEach(l=>card.querySelector(`[data-option="${l}"]`).value=q["option_"+l.toLowerCase()]||"");card.querySelector(".correct-option").value=q.correct_option||"";card.querySelector(".question-points").value=q.points??1}$("questionList").appendChild(card);updateQuestionNumbers()}
 function removeQuestion(btn){btn.closest(".question-card").remove();updateQuestionNumbers()}
 function updateQuestionNumbers(){const cards=document.querySelectorAll("#questionList .question-card");questionCounter=cards.length;cards.forEach((c,i)=>c.querySelector("h3").textContent="Sual "+(i+1))}
 function addBankQuestion(){const id=$("bankSelect").value,q=bankQuestions.find(x=>String(x.id)===String(id));if(!q){message("Əlavə etmək üçün sual seçin.");return}addQuestion(q);message("Sual testə əlavə edildi.")}
 function updateBankSelect(){const s=$("bankSelect");if(!s)return;const old=s.value;s.innerHTML='<option value="">Mövcud sualı seç</option>';bankQuestions.forEach(q=>{const o=document.createElement("option");o.value=q.id;o.textContent=q.question_text;s.appendChild(o)});if(bankQuestions.some(q=>String(q.id)===String(old)))s.value=old}
-function readTestQuestions(){
- const cards=document.querySelectorAll("#questionList .question-card"),out=[];
- for(const c of cards){const q={question_text:c.querySelector(".question-text").value.trim(),option_a:c.querySelector('[data-option="A"]').value.trim(),option_b:c.querySelector('[data-option="B"]').value.trim(),option_c:c.querySelector('[data-option="C"]').value.trim(),option_d:c.querySelector('[data-option="D"]').value.trim(),option_e:c.querySelector('[data-option="E"]').value.trim(),correct_option:c.querySelector(".correct-option").value,points:Number(c.querySelector(".question-points").value)};if(!validateQuestion(q))return null;out.push(q)}
- return out
-}
-async function saveTest(){
- if(savingTest)return;const title=$("testTitle").value.trim(),groupId=$("testGroup").value||null;
- if(!title){message("Testin adını yazın.");return}const questions=readTestQuestions();if(!questions)return;if(!questions.length){message("Testə ən azı bir sual əlavə edin.");return}
- savingTest=true;$("saveTestBtn").disabled=true;message("Test yadda saxlanılır...");
- try{const user=await getCurrentUser();const {data:test,error}=await db.from("tests").insert({title,group_id:groupId,teacher_id:user.id}).select().single();if(error)throw error;
-  const rows=questions.map(q=>({...q,test_id:test.id,teacher_id:user.id}));const {error:qErr}=await db.from("test_questions").insert(rows);
-  if(qErr){await db.from("tests").delete().eq("id",test.id);throw qErr}
-  $("testTitle").value="";$("testGroup").value="";$("questionList").innerHTML="";questionCounter=0;message("Test uğurla yadda saxlanıldı!");await loadTests();await updateStats()
- }catch(e){message("Test yadda saxlanmadı: "+e.message)}finally{savingTest=false;$("saveTestBtn").disabled=false}
-}
-async function loadTests(){
- const list=$("testList");list.innerHTML='<p class="empty">Testlər yüklənir...</p>';
- try{const {data,error}=await db.from("tests").select("*,groups(name),test_questions(id)").order("created_at",{ascending:false});if(error)throw error;list.innerHTML="";
-  if(!data?.length){list.innerHTML='<p class="empty">Hələ test yaradılmayıb.</p>';$("testCount").textContent="0";return}
-  data.forEach(t=>{const d=document.createElement("div");d.className="item";d.innerHTML=`<div class="test-title">${escapeHTML(t.title)}</div><div class="small">Qrup: ${escapeHTML(t.groups?.name||"Qrup seçilməyib")}</div><div class="small">Sual sayı: ${t.test_questions?.length||0}</div><div class="actions"><button class="small-btn secondary" onclick="viewTest('${t.id}')">👁 Suallara bax</button><button class="small-btn danger" onclick="deleteTest('${t.id}')">🗑 Sil</button></div>`;list.appendChild(d)});$("testCount").textContent=data.length
- }catch(e){list.innerHTML=`<p class="empty">Testlər yüklənmədi: ${escapeHTML(e.message)}</p>`;message("Testlər yüklənmədi: "+e.message)}
-}
-async function viewTest(id){
- try{const {data:test,error:te}=await db.from("tests").select("*,groups(name)").eq("id",id).single();if(te)throw te;const {data:qs,error:qe}=await db.from("test_questions").select("*").eq("test_id",id);if(qe)throw qe;
-  $("viewTestTitle").textContent="📝 "+test.title;$("viewTestQuestions").innerHTML="";
-  if(!qs?.length)$("viewTestQuestions").innerHTML='<p class="empty">Bu testdə sual yoxdur.</p>';
-  (qs||[]).forEach((q,i)=>{const d=document.createElement("div");d.className="question-card";d.innerHTML=`<h3>${i+1}. ${escapeHTML(q.question_text)}</h3>${["A","B","C","D","E"].map(l=>`<div class="option-view">${l}) ${escapeHTML(q["option_"+l.toLowerCase()])}</div>`).join("")}<div class="option-view correct-view">Düzgün cavab: ${escapeHTML(q.correct_option)}</div><div class="question-meta">Bal: ${escapeHTML(q.points??1)}</div>`;$("viewTestQuestions").appendChild(d)});
-  $("testView").classList.remove("hidden");$("testView").scrollIntoView({behavior:"smooth",block:"start"})
- }catch(e){message("Test açıla bilmədi: "+e.message)}
-}
+function readTestQuestions(){const cards=document.querySelectorAll("#questionList .question-card"),out=[];for(const c of cards){const q={question_text:c.querySelector(".question-text").value.trim(),option_a:c.querySelector('[data-option="A"]').value.trim(),option_b:c.querySelector('[data-option="B"]').value.trim(),option_c:c.querySelector('[data-option="C"]').value.trim(),option_d:c.querySelector('[data-option="D"]').value.trim(),option_e:c.querySelector('[data-option="E"]').value.trim(),correct_option:c.querySelector(".correct-option").value,points:Number(c.querySelector(".question-points").value)};if(!validateQuestion(q))return null;out.push(q)}return out}
+async function saveTest(){if(savingTest)return;const title=$("testTitle").value.trim(),groupId=$("testGroup").value||null,duration=Math.max(1,Math.min(300,Number($("testDuration").value)||30));if(!title){message("Testin adını yazın.");return}const questions=readTestQuestions();if(!questions)return;if(!questions.length){message("Testə ən azı bir sual əlavə edin.");return}savingTest=true;$("saveTestBtn").disabled=true;message("Test yadda saxlanılır...");try{const user=await getCurrentUser();const {data:test,error}=await db.from("tests").insert({title,group_id:groupId,teacher_id:user.id,duration_minutes:duration}).select().single();if(error)throw error;const rows=questions.map(q=>({...q,test_id:test.id,teacher_id:user.id}));const {error:qErr}=await db.from("test_questions").insert(rows);if(qErr){await db.from("tests").delete().eq("id",test.id);throw qErr}$("testTitle").value="";$("testGroup").value="";$("testDuration").value="30";$("questionList").innerHTML="";questionCounter=0;message("Test uğurla yadda saxlanıldı!");await loadTests();await updateStats()}catch(e){message("Test yadda saxlanmadı: "+e.message)}finally{savingTest=false;$("saveTestBtn").disabled=false}}
+async function loadTests(){const list=$("testList");list.innerHTML='<p class="empty">Testlər yüklənir...</p>';try{const {data,error}=await db.from("tests").select("*,groups(name),test_questions(id)").order("created_at",{ascending:false});if(error)throw error;list.innerHTML="";if(!data?.length){list.innerHTML='<p class="empty">Hələ test yaradılmayıb.</p>';$("testCount").textContent="0";return}data.forEach(t=>{const d=document.createElement("div");d.className="item";d.innerHTML=`<div class="test-title">${escapeHTML(t.title)}</div><div class="small">Qrup: ${escapeHTML(t.groups?.name||"Qrup seçilməyib")}</div><div class="small">Sual sayı: ${t.test_questions?.length||0}</div><div class="small">Müddət: ${escapeHTML(t.duration_minutes||30)} dəqiqə</div><div class="actions"><button class="small-btn secondary" onclick="viewTest('${t.id}')">👁 Suallara bax</button><button class="small-btn danger" onclick="deleteTest('${t.id}')">🗑 Sil</button></div>`;list.appendChild(d)});$("testCount").textContent=data.length}catch(e){list.innerHTML=`<p class="empty">Testlər yüklənmədi: ${escapeHTML(e.message)}</p>`;message("Testlər yüklənmədi: "+e.message)}}
+async function viewTest(id){try{const {data:test,error:te}=await db.from("tests").select("*,groups(name)").eq("id",id).single();if(te)throw te;const {data:qs,error:qe}=await db.from("test_questions").select("*").eq("test_id",id);if(qe)throw qe;$("viewTestTitle").textContent="📝 "+test.title;$("viewTestQuestions").innerHTML="";if(!qs?.length)$("viewTestQuestions").innerHTML='<p class="empty">Bu testdə sual yoxdur.</p>';(qs||[]).forEach((q,i)=>{const d=document.createElement("div");d.className="question-card";d.innerHTML=`<h3>${i+1}. ${escapeHTML(q.question_text)}</h3>${["A","B","C","D","E"].map(l=>`<div class="option-view">${l}) ${escapeHTML(q["option_"+l.toLowerCase()])}</div>`).join("")}<div class="option-view correct-view">Düzgün cavab: ${escapeHTML(q.correct_option)}</div><div class="question-meta">Bal: ${escapeHTML(q.points??1)}</div>`;$("viewTestQuestions").appendChild(d)});$("testView").classList.remove("hidden");$("testView").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){message("Test açıla bilmədi: "+e.message)}}
 function closeTestView(){$("testView").classList.add("hidden")}
-async function deleteTest(id){
- if(!confirm("Bu testi və ona aid sualları silmək istəyirsiniz?"))return;
- try{const {error:qe}=await db.from("test_questions").delete().eq("test_id",id);if(qe)throw qe;const {error:te}=await db.from("tests").delete().eq("id",id);if(te)throw te;message("Test silindi.");closeTestView();await loadTests();await updateStats()}
- catch(e){message("Test silinmədi: "+e.message)}
-}
+async function deleteTest(id){if(!confirm("Bu testi və ona aid sualları silmək istəyirsiniz?"))return;try{const {error:qe}=await db.from("test_questions").delete().eq("test_id",id);if(qe)throw qe;const {error:te}=await db.from("tests").delete().eq("id",id);if(te)throw te;message("Test silindi.");closeTestView();await loadTests();await updateStats()}catch(e){message("Test silinmədi: "+e.message)}}
 </script>
 </body>
 </html>
